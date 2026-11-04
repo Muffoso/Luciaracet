@@ -8,10 +8,10 @@ Repot innehåller en lösning för att räkna ut och presentera resultat från o
 
 ## Arkitektur
 
-- **En HTML-fil** är själva applikationen. Den körs lokalt i webbläsaren, utan server och utan byggsteg. All logik (inläsning, beräkning, generering) ligger i HTML-filen med inbäddad JavaScript och CSS.
+- **En HTML-fil (`index.html`)** är själva applikationen. Den körs lokalt i webbläsaren, utan server och utan byggsteg. All logik (inläsning, beräkning, generering) ligger i HTML-filen med inbäddad JavaScript och CSS.
 - **Indata: `/SIconfig_files`** – en mapp med CSV-filer exporterade från SportIdent (SI-Config/SI-Config+, utläsning av SI-pinnar). HTML-sidan ska kunna läsa in filerna från denna mapp (t.ex. via filväljare eller mappväljare i webbläsaren, eftersom en lokal sida inte kan läsa filsystemet direkt).
 - **Deltagarnamn: `/SINumberToName`** – en mapp med filer som kopplar ihop SI-numret (`SIID`) i SIconfig-filerna med deltagarens namn, så att namnet kan skrivas ut i resultatet. Saknas en koppling för ett SI-nummer ska SI-numret visas i stället.
-- **Kontrolldefinitioner** – tävlingen har definitioner där varje kontrolls kodsiffra kopplas till ett tidsavdrag eller tidstillägg (t.ex. kod 31 → −2 min, kod 45 → +5 min). Definitionerna ska kunna anges/redigeras på HTML-sidan och sparas så att de kan återanvändas.
+- **Kontrolldefinitioner: `/Definitions`** – tävlingen har definitioner där varje kontrolls kodsiffra kopplas till ett tidsavdrag eller tidstillägg (t.ex. kod 31 → −2 min, kod 45 → +5 min). Definitionerna ska kunna anges/redigeras på HTML-sidan och sparas så att de kan återanvändas.
 - **Regelvarianter** – varje variant av orientering har sina egna regler för hur resultatet räknas fram (t.ex. vilka kontroller som räknas, om en kontroll bara räknas en gång, maxtid, straff för överskriden tid, obligatoriska kontroller). Reglerna ska vara utbytbara så att nya varianter kan läggas till utan att resten av koden påverkas. Reglerna för varje variant ("spel") beskrivs i en egen markdown-fil i `/gameTypes`, t.ex. `gameTypes/unlockAndCollect.md`.
 - **Utdata: genererade HTML-sidor** – utifrån de val man gör på HTML-sidan (variant, klasser, sortering, vilka kolumner som visas m.m.) genereras fristående HTML-sidor som presenterar resultatet, t.ex. för utskrift, visning på skärm eller publicering.
 
@@ -64,6 +64,25 @@ Kontrollera alltid kolumnnamnen mot faktiska filer innan parsern ändras. Slå u
   - `Efternamn` – efternamn.
   - `Klass` – deltagarens klass (t.ex. `HD12+`).
 - Exempel (påhittat): `1234567,Anna,Andersson,HD12+`
+
+### `/Definitions` – kontrolldefinitioner
+
+- Kommaseparerad (`,`), teckenkodning UTF-8.
+- Rubrikrad: `Kodsiffra upplåsning,Kodsiffror,Avdrag` – en rad per kontroll som en upplåsande kontroll låser upp.
+  - `Kodsiffra upplåsning` – kodsiffran för den upplåsande kontrollen.
+  - `Kodsiffror` – kodsiffran som låses upp.
+  - `Avdrag` – tidsavdraget vid stämpling på kontrollen när den är upplåst. Enheten (minuter eller sekunder) väljs på HTML-sidan.
+- En kodsiffra kan vara både upplåsande kontroll och upplåst av en annan upplåsande kontroll (t.ex. 60 som låses upp av 52).
+
+## Implementation i `index.html`
+
+- Spelvarianter registreras i `GAME_TYPES` med en `compute`-funktion (t.ex. `computeUnlockAndCollect`). En ny variant läggs till genom en ny post där.
+- Tolkningar i `computeUnlockAndCollect` som inte står uttryckligen i `gameTypes/unlockAndCollect.md`:
+  - En upplåsande kontroll ger aldrig tidstillägg.
+  - Är en upplåsande kontroll samtidigt upplåst ges först avdraget, därefter byts upplåsningen.
+  - Tidstillägget för stämpling på låst kontroll är antingen kontrollens värde i definitionsfilen eller ett fast värde (val på sidan). Kodsiffror som saknas i definitionsfilen får det fasta värdet.
+- Resultat = löptid + tillägg för tidsfönster + tillägg för låsta kontroller − avdrag. Lägst resultat vinner.
+- Resultatsidan genereras som en fristående HTML-fil och kan öppnas i ny flik eller laddas ner. Inställningar sparas i webbläsarens `localStorage`.
 
 ## Konventioner
 

@@ -1,0 +1,643 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Luciaracet – resultatberäkning</title>
+<style>
+  :root {
+    --bg: #f5f6f8; --surface: #ffffff; --text: #1d2330; --muted: #5b6475;
+    --border: #d8dce3; --accent: #b4232f; --accent-text: #ffffff;
+    --ok: #1f7a3d; --warn: #9a5b00; --err: #b4232f; --field: #ffffff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #14171c; --surface: #1d2129; --text: #e6e9ef; --muted: #9aa3b2;
+      --border: #333a46; --accent: #e0525d; --accent-text: #14171c;
+      --ok: #5cc77f; --warn: #e0a84a; --err: #ff7b85; --field: #252a33;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text);
+    font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  header { padding: 24px 16px 8px; max-width: 1100px; margin: 0 auto; }
+  header h1 { margin: 0; font-size: 26px; }
+  header p { margin: 4px 0 0; color: var(--muted); }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 16px 48px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+    padding: 16px 20px 20px; margin-top: 16px; }
+  .card h2 { margin: 0 0 12px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px 20px; }
+  label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 14px; }
+  label small { font-weight: 400; color: var(--muted); }
+  label.check { flex-direction: row; align-items: center; gap: 8px; font-weight: 400; }
+  input[type=text], input[type=number], select { font: inherit; padding: 6px 8px; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--field); color: var(--text); }
+  input[type=file] { font: inherit; color: var(--text); max-width: 100%; }
+  .status { font-size: 13px; font-weight: 400; color: var(--muted); }
+  .status.ok { color: var(--ok); } .status.err { color: var(--err); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  button { font: inherit; padding: 8px 16px; border-radius: 6px; border: 1px solid var(--border);
+    background: var(--field); color: var(--text); cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  #messages ul { margin: 4px 0 12px; padding-left: 20px; }
+  #messages .err { color: var(--err); } #messages .warn { color: var(--warn); }
+  iframe { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Luciaracet</h1>
+  <p>Resultatberäkning för olika varianter av orientering</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Filer</h2>
+    <div class="grid">
+      <label>SIconfig-fil
+        <small>CSV från mappen SIconfig_files</small>
+        <input type="file" id="fileConfig" accept=".csv,.txt">
+        <span class="status" id="statusConfig">Ingen fil vald</span>
+      </label>
+      <label>SI-nummer → namn
+        <small>CSV från mappen SINumberToName</small>
+        <input type="file" id="fileNames" accept=".csv,.txt">
+        <span class="status" id="statusNames">Ingen fil vald</span>
+      </label>
+      <label>Definitionsfil
+        <small>CSV från mappen Definitions</small>
+        <input type="file" id="fileDefs" accept=".csv,.txt">
+        <span class="status" id="statusDefs">Ingen fil vald</span>
+      </label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>2. Spel och inställningar</h2>
+    <div class="grid">
+      <label>Spelvariant
+        <select id="gameType" data-setting></select>
+      </label>
+      <label>Tävlingens namn
+        <input type="text" id="title" data-setting value="Luciaracet">
+      </label>
+      <label>Datum
+        <input type="text" id="date" data-setting placeholder="ÅÅÅÅ-MM-DD">
+      </label>
+      <label>Starttid
+        <small>Klockslag, t.ex. 10:00:00</small>
+        <input type="text" id="startTime" data-setting value="10:00:00">
+      </label>
+      <label>Min tid
+        <small>t:mm:ss, mm:ss eller minuter</small>
+        <input type="text" id="minTime" data-setting value="0:45:00">
+      </label>
+      <label>Max tid
+        <small>t:mm:ss, mm:ss eller minuter</small>
+        <input type="text" id="maxTime" data-setting value="1:00:00">
+      </label>
+      <label>Tidstilläggsfaktor
+        <small>Sekunders tillägg per sekund utanför min–max</small>
+        <input type="number" id="windowFactor" data-setting value="5" min="0" step="any">
+      </label>
+      <label>Enhet för värden i definitionsfilen
+        <select id="defUnit" data-setting>
+          <option value="60">Minuter</option>
+          <option value="1">Sekunder</option>
+        </select>
+      </label>
+      <label>Tillägg vid stämpling på låst kontroll
+        <select id="lockedMode" data-setting>
+          <option value="definition">Kontrollens värde i definitionsfilen</option>
+          <option value="fixed">Fast värde (nedan)</option>
+        </select>
+      </label>
+      <label>Fast tillägg för låst kontroll
+        <small>Används även för kodsiffror som saknas i definitionsfilen</small>
+        <input type="number" id="lockedFixed" data-setting value="5" min="0" step="any">
+      </label>
+    </div>
+    <div class="grid" style="margin-top:16px">
+      <label class="check"><input type="checkbox" id="groupByClass" data-setting checked> Dela upp resultatet per klass</label>
+      <label class="check"><input type="checkbox" id="showPunches" data-setting checked> Visa stämplingar per deltagare</label>
+      <label class="check"><input type="checkbox" id="showDnf" data-setting checked> Visa deltagare utan målstämpling</label>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>3. Resultat</h2>
+    <div class="buttons">
+      <button class="primary" id="btnCompute">Räkna ut resultat</button>
+      <button id="btnOpen" disabled>Öppna resultatsida i ny flik</button>
+      <button id="btnDownload" disabled>Ladda ner resultatsida</button>
+    </div>
+    <div id="messages"></div>
+    <iframe id="preview" class="hidden" title="Förhandsvisning av resultat"></iframe>
+  </section>
+</main>
+
+<script>
+'use strict';
+
+// ---------- Inläsning och tolkning av filer ----------
+
+async function readText(file) {
+  const buf = await file.arrayBuffer();
+  try {
+    return new TextDecoder('utf-8', { fatal: true }).decode(buf);
+  } catch (e) {
+    // SI-Config exporterar normalt i Windows-1252/ISO-8859-1
+    return new TextDecoder('windows-1252').decode(buf);
+  }
+}
+
+// Enkel CSV-tolkare med stöd för citattecken. Avgränsaren (; eller ,) avgörs från rubrikraden.
+function parseCsv(text) {
+  text = text.replace(/^﻿/, '');
+  const firstLine = text.split(/\r?\n/, 1)[0];
+  const delim = firstLine.split(';').length >= firstLine.split(',').length ? ';' : ',';
+  const rows = [];
+  let row = [], field = '', quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const ch = text[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else quoted = false;
+      } else field += ch;
+    } else if (ch === '"') quoted = true;
+    else if (ch === delim) { row.push(field); field = ''; }
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); rows.push(row); row = []; field = '';
+    } else field += ch;
+  }
+  if (field !== '' || row.length) { row.push(field); rows.push(row); }
+  return rows.filter(r => r.some(f => f.trim() !== ''));
+}
+
+function findColumn(header, test, fallback) {
+  const i = header.findIndex(h => test(h.trim().toLowerCase()));
+  return i >= 0 ? i : fallback;
+}
+
+function parseNumber(s) {
+  const n = parseFloat(String(s).trim().replace(',', '.'));
+  return Number.isFinite(n) ? n : null;
+}
+
+// Klockslag "HH:MM[:SS]" -> sekunder efter midnatt
+function parseClock(s) {
+  const m = String(s || '').trim().match(/^(\d{1,2})[:.](\d{2})(?:[:.](\d{2}))?$/);
+  if (!m) return null;
+  return (+m[1]) * 3600 + (+m[2]) * 60 + (+(m[3] || 0));
+}
+
+// Tidslängd "t:mm:ss", "mm:ss" eller "minuter" -> sekunder
+function parseDuration(s) {
+  s = String(s || '').trim().replace(',', '.');
+  if (!s) return null;
+  const parts = s.split(':');
+  if (parts.some(p => p === '' || isNaN(p))) return null;
+  const n = parts.map(Number);
+  if (n.length === 3) return n[0] * 3600 + n[1] * 60 + n[2];
+  if (n.length === 2) return n[0] * 60 + n[1];
+  if (n.length === 1) return n[0] * 60;
+  return null;
+}
+
+function formatDuration(sec, signed) {
+  const sign = sec < 0 ? '−' : (signed && sec > 0 ? '+' : '');
+  sec = Math.round(Math.abs(sec));
+  const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), s = sec % 60;
+  const pad = v => String(v).padStart(2, '0');
+  return sign + (h > 0 ? `${h}:${pad(m)}:${pad(s)}` : `${m}:${pad(s)}`);
+}
+
+function formatClock(sec) {
+  if (sec == null) return '';
+  const pad = v => String(v).padStart(2, '0');
+  return `${pad(Math.floor(sec / 3600) % 24)}:${pad(Math.floor(sec % 3600 / 60))}:${pad(sec % 60)}`;
+}
+
+// SIconfig-fil: en rad per utläst SI-pinne. Kolumner slås upp via namn i rubrikraden.
+function parseSIConfig(rows) {
+  if (!rows.length) throw new Error('Filen är tom.');
+  const header = rows[0].map(h => h.trim());
+  const col = name => header.indexOf(name);
+  const iSiid = col('SIID');
+  if (iSiid < 0) throw new Error('Kolumnen "SIID" saknas – är det en SIconfig-fil?');
+  const iFinish = col('Finish time'), iFinishR = col('Finish_r time'), iRead = col('Read on');
+  const records = [];
+  for (let k = 1; col(`Record ${k} CN`) >= 0; k++) {
+    records.push({ cn: col(`Record ${k} CN`), time: col(`Record ${k} time`) });
+  }
+  const cards = new Map(), duplicates = [];
+  let readOn = '';
+  for (const r of rows.slice(1)) {
+    const siid = (r[iSiid] || '').trim();
+    if (!siid) continue;
+    let finish = iFinish >= 0 ? parseClock(r[iFinish]) : null;
+    if (finish == null && iFinishR >= 0) finish = parseClock(r[iFinishR]);
+    const punches = [];
+    for (const rec of records) {
+      const code = (r[rec.cn] || '').trim();
+      if (code) punches.push({ code, time: rec.time >= 0 ? parseClock(r[rec.time]) : null });
+    }
+    if (cards.has(siid)) duplicates.push(siid);
+    cards.set(siid, { siid, finish, punches }); // vid dubbla utläsningar gäller den senaste
+    if (!readOn && iRead >= 0) readOn = (r[iRead] || '').trim();
+  }
+  return { cards, duplicates, readOnDate: readOn.slice(0, 10) };
+}
+
+// SINumberToName: Sportident,Namn,Efternamn,Klass
+function parseNames(rows) {
+  if (!rows.length) throw new Error('Filen är tom.');
+  const header = rows[0];
+  const hasHeader = isNaN(header[0].trim());
+  const iSi = findColumn(header, h => h === 'sportident' || h === 'siid', 0);
+  const iFirst = findColumn(header, h => h === 'namn' || h === 'förnamn', 1);
+  const iLast = findColumn(header, h => h === 'efternamn', 2);
+  const iClass = findColumn(header, h => h === 'klass', 3);
+  const names = new Map();
+  for (const r of hasHeader ? rows.slice(1) : rows) {
+    const siid = (r[iSi] || '').trim();
+    if (!siid) continue;
+    names.set(siid, {
+      name: [r[iFirst], r[iLast]].map(s => (s || '').trim()).filter(Boolean).join(' '),
+      cls: (r[iClass] || '').trim(),
+    });
+  }
+  return names;
+}
+
+// Definitionsfil: Kodsiffra upplåsning,Kodsiffror,Avdrag
+function parseDefinitions(rows) {
+  if (!rows.length) throw new Error('Filen är tom.');
+  const header = rows[0];
+  const hasHeader = isNaN(header[0].trim());
+  const iUnlock = findColumn(header, h => h.includes('upplås'), 0);
+  const iCode = findColumn(header, h => h === 'kodsiffror' || h === 'kodsiffra', 1);
+  const iValue = findColumn(header, h => h.includes('avdrag') || h.includes('värde'), 2);
+  const unlocks = new Map();      // upplåsande kodsiffra -> Map(kodsiffra -> avdrag)
+  const valueByCode = new Map();  // kodsiffra -> avdrag (första förekomsten)
+  for (const r of hasHeader ? rows.slice(1) : rows) {
+    const unlock = (r[iUnlock] || '').trim(), code = (r[iCode] || '').trim();
+    const value = parseNumber(r[iValue]);
+    if (!unlock || !code || value == null) continue;
+    if (!unlocks.has(unlock)) unlocks.set(unlock, new Map());
+    unlocks.get(unlock).set(code, value);
+    if (!valueByCode.has(code)) valueByCode.set(code, value);
+  }
+  if (!unlocks.size) throw new Error('Hittade inga definitioner i filen.');
+  return { unlocks, valueByCode };
+}
+
+// ---------- Spelvarianter ----------
+
+// Regler: se gameTypes/unlockAndCollect.md
+function computeUnlockAndCollect(punches, defs, opt) {
+  let active = null;
+  let unlocked = new Map();
+  const collected = new Set();
+  let deduction = 0, penalty = 0;
+  const events = [];
+  for (const p of punches) {
+    const ev = { code: p.code, time: p.time, delta: 0, kind: 'neutral', notes: [] };
+    events.push(ev);
+    const isUnlock = defs.unlocks.has(p.code);
+    if (unlocked.has(p.code)) {
+      if (!collected.has(p.code)) {
+        const v = unlocked.get(p.code) * opt.unit;
+        collected.add(p.code);
+        deduction += v;
+        ev.delta -= v;
+        ev.kind = 'deduction';
+        ev.notes.push('Upplåst – tidsavdrag');
+      } else {
+        ev.notes.push('Redan tagen – inget avdrag');
+      }
+      if (!isUnlock) continue;
+    }
+    if (isUnlock) {
+      if (p.code === active) {
+        ev.notes.push('Samma upplåsning som senast');
+      } else {
+        active = p.code;
+        unlocked = defs.unlocks.get(p.code);
+        if (ev.kind === 'neutral') ev.kind = 'unlock';
+        ev.notes.push('Låser upp ' + [...unlocked.keys()].join(', '));
+      }
+      continue;
+    }
+    const known = defs.valueByCode.has(p.code);
+    const value = opt.lockedMode === 'definition' && known ? defs.valueByCode.get(p.code) : opt.lockedFixed;
+    const v = value * opt.unit;
+    penalty += v;
+    ev.delta += v;
+    ev.kind = 'penalty';
+    ev.notes.push(known ? 'Låst – tidstillägg, alla kontroller låses'
+                        : 'Okänd kodsiffra – tidstillägg, alla kontroller låses');
+    active = null;
+    unlocked = new Map();
+  }
+  return { deduction, penalty, events };
+}
+
+const GAME_TYPES = {
+  unlockAndCollect: { name: 'Unlock and Collect', compute: computeUnlockAndCollect },
+};
+
+// ---------- Resultatberäkning ----------
+
+function computeResults(data, settings) {
+  const game = GAME_TYPES[settings.gameType];
+  const results = [];
+  for (const card of data.cards.values()) {
+    const person = data.names.get(card.siid);
+    const r = {
+      siid: card.siid,
+      name: person && person.name ? person.name : card.siid,
+      cls: person && person.cls ? person.cls : '',
+      finished: card.finish != null,
+    };
+    const g = game.compute(card.punches, data.defs, settings);
+    Object.assign(r, g);
+    if (r.finished) {
+      let run = card.finish - settings.start;
+      if (run < 0) run += 24 * 3600; // målgång efter midnatt
+      r.run = run;
+      const outside = run < settings.min ? settings.min - run : run > settings.max ? run - settings.max : 0;
+      r.windowPenalty = outside * settings.windowFactor;
+      r.total = run + r.windowPenalty + g.penalty - g.deduction;
+    }
+    results.push(r);
+  }
+  return results;
+}
+
+function rank(list) {
+  const finished = list.filter(r => r.finished).sort((a, b) => a.total - b.total || a.run - b.run);
+  finished.forEach((r, i) => {
+    r.place = i > 0 && r.total === finished[i - 1].total ? finished[i - 1].place : i + 1;
+  });
+  const dnf = list.filter(r => !r.finished).sort((a, b) => a.name.localeCompare(b.name, 'sv'));
+  return { finished, dnf };
+}
+
+function collectWarnings(data) {
+  const w = [];
+  const noName = [...data.cards.keys()].filter(s => !data.names.has(s));
+  if (noName.length) w.push(`${noName.length} SI-nummer saknar namn och visas med SI-nummer: ${noName.join(', ')}`);
+  if (data.duplicates.length) w.push(`SI-nummer utlästa flera gånger (senaste utläsningen används): ${[...new Set(data.duplicates)].join(', ')}`);
+  const known = new Set([...data.defs.unlocks.keys(), ...data.defs.valueByCode.keys()]);
+  const unknown = new Set();
+  for (const c of data.cards.values()) for (const p of c.punches) if (!known.has(p.code)) unknown.add(p.code);
+  if (unknown.size) w.push(`Kodsiffror som saknas i definitionsfilen (räknas som låsta): ${[...unknown].sort((a, b) => a - b).join(', ')}`);
+  const noFinish = [...data.cards.values()].filter(c => c.finish == null).length;
+  if (noFinish) w.push(`${noFinish} deltagare saknar målstämpling.`);
+  return w;
+}
+
+// ---------- Generering av resultatsida ----------
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function buildResultHtml(results, settings) {
+  const groups = new Map();
+  for (const r of results) {
+    const key = settings.groupByClass ? (r.cls || 'Utan klass') : '';
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(r);
+  }
+  const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'sv'));
+  const cols = 9;
+
+  const punchRow = r => {
+    if (!settings.showPunches || !r.events.length) return '';
+    const chips = r.events.map(e => {
+      const delta = e.delta ? ' ' + formatDuration(e.delta, true) : '';
+      return `<span class="chip ${e.kind}" title="${esc(formatClock(e.time) + ' – ' + e.notes.join('. '))}">${esc(e.code)}${esc(delta)}</span>`;
+    }).join('');
+    return `<tr class="punches"><td></td><td colspan="${cols - 1}">${chips}</td></tr>`;
+  };
+
+  const row = r => `<tr>
+      <td class="num">${r.finished ? r.place : ''}</td>
+      <td>${esc(r.name)}</td>
+      <td class="muted">${esc(r.siid)}</td>
+      <td class="muted">${esc(r.cls)}</td>
+      <td class="num">${r.finished ? formatDuration(r.run) : 'Ej mål'}</td>
+      <td class="num">${r.finished && r.windowPenalty ? formatDuration(r.windowPenalty, true) : ''}</td>
+      <td class="num">${r.penalty ? formatDuration(r.penalty, true) : ''}</td>
+      <td class="num">${r.deduction ? formatDuration(-r.deduction) : ''}</td>
+      <td class="num total">${r.finished ? formatDuration(r.total) : ''}</td>
+    </tr>${punchRow(r)}`;
+
+  const tables = keys.map(k => {
+    const { finished, dnf } = rank(groups.get(k));
+    const list = settings.showDnf ? finished.concat(dnf) : finished;
+    return `<section>
+    ${k ? `<h2>${esc(k)}</h2>` : ''}
+    <div class="scroll"><table>
+      <thead><tr><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th>Klass</th><th class="num">Löptid</th>
+        <th class="num">Tidsfönster</th><th class="num">Låsta</th><th class="num">Avdrag</th><th class="num">Resultat</th></tr></thead>
+      <tbody>${list.map(row).join('')}</tbody>
+    </table></div>
+  </section>`;
+  }).join('\n');
+
+  const game = GAME_TYPES[settings.gameType].name;
+  const generated = new Date().toLocaleString('sv-SE');
+  return `<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(settings.title || 'Resultat')} – resultat</title>
+<style>
+  :root { --bg:#fff; --text:#1d2330; --muted:#5b6475; --border:#d8dce3; --head:#f1f3f6;
+    --ded:#1f7a3d; --ded-bg:#e3f4e8; --pen:#b4232f; --pen-bg:#fbe4e6; --unl:#1d5fa8; --unl-bg:#e2edfa; --neu-bg:#eef0f3; }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg:#14171c; --text:#e6e9ef; --muted:#9aa3b2; --border:#333a46; --head:#1d2129;
+      --ded:#7fdc9c; --ded-bg:#173823; --pen:#ff8f98; --pen-bg:#45191d; --unl:#8cbcf5; --unl-bg:#182c45; --neu-bg:#252a33; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+  .wrap { max-width: 1000px; margin: 0 auto; }
+  h1 { margin: 0 0 4px; font-size: 28px; }
+  h2 { margin: 28px 0 8px; font-size: 20px; }
+  .meta { color: var(--muted); margin: 0 0 8px; }
+  .scroll { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
+  th { background: var(--head); font-size: 13px; }
+  .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .total { font-weight: 700; }
+  .muted { color: var(--muted); }
+  tr.punches td { border-bottom: 1px solid var(--border); padding-top: 0; white-space: normal; }
+  tr:has(+ tr.punches) td { border-bottom: none; }
+  .chip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 6px; border-radius: 4px;
+    font-size: 12px; font-variant-numeric: tabular-nums; background: var(--neu-bg); }
+  .chip.deduction { background: var(--ded-bg); color: var(--ded); }
+  .chip.penalty { background: var(--pen-bg); color: var(--pen); }
+  .chip.unlock { background: var(--unl-bg); color: var(--unl); font-weight: 600; }
+  .legend { font-size: 13px; color: var(--muted); margin-top: 24px; }
+  footer { margin-top: 24px; font-size: 12px; color: var(--muted); }
+  @media print { body { padding: 0; } section { break-inside: avoid-page; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>${esc(settings.title || 'Resultat')}</h1>
+  <p class="meta">${esc([settings.date, game].filter(Boolean).join(' · '))}</p>
+  <p class="meta">Start ${esc(formatClock(settings.start))} · Tidsfönster ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
+    · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför tidsfönstret</p>
+  ${tables}
+  <p class="legend">Resultat = löptid + tillägg för tidsfönster + tillägg för låsta kontroller − avdrag.
+    ${settings.showPunches ? 'Stämplingar: <span class="chip unlock">upplåsning</span><span class="chip deduction">avdrag</span><span class="chip penalty">låst kontroll</span><span class="chip">inget händer</span>' : ''}</p>
+  <footer>Genererad ${esc(generated)}</footer>
+</div>
+</body>
+</html>`;
+}
+
+// ---------- Användargränssnitt ----------
+
+const SETTINGS_KEY = 'luciaracet.settings';
+const loaded = { cards: null, names: null, defs: null, duplicates: [] };
+let lastHtml = null;
+
+function setStatus(id, text, cls) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = 'status ' + (cls || '');
+}
+
+function saveSettings() {
+  const s = {};
+  document.querySelectorAll('[data-setting]').forEach(el => { s[el.id] = el.type === 'checkbox' ? el.checked : el.value; });
+  try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(s)); } catch (e) { /* lagring ej tillgänglig */ }
+}
+
+function restoreSettings() {
+  let s = null;
+  try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { /* lagring ej tillgänglig */ }
+  if (!s) return;
+  for (const [id, v] of Object.entries(s)) {
+    const el = document.getElementById(id);
+    if (!el) continue;
+    if (el.type === 'checkbox') el.checked = !!v; else el.value = v;
+  }
+}
+
+function bindFile(inputId, statusId, handler) {
+  document.getElementById(inputId).addEventListener('change', async ev => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    try {
+      const msg = handler(parseCsv(await readText(file)));
+      setStatus(statusId, `${file.name}: ${msg}`, 'ok');
+    } catch (e) {
+      setStatus(statusId, `${file.name}: ${e.message}`, 'err');
+    }
+  });
+}
+
+function readSettings() {
+  const v = id => document.getElementById(id).value;
+  const errors = [];
+  const s = {
+    gameType: v('gameType'),
+    title: v('title').trim(),
+    date: v('date').trim(),
+    start: parseClock(v('startTime')),
+    min: parseDuration(v('minTime')),
+    max: parseDuration(v('maxTime')),
+    windowFactor: parseNumber(v('windowFactor')),
+    unit: Number(v('defUnit')),
+    lockedMode: v('lockedMode'),
+    lockedFixed: parseNumber(v('lockedFixed')),
+    groupByClass: document.getElementById('groupByClass').checked,
+    showPunches: document.getElementById('showPunches').checked,
+    showDnf: document.getElementById('showDnf').checked,
+  };
+  if (s.start == null) errors.push('Starttiden måste anges som klockslag, t.ex. 10:00:00.');
+  if (s.min == null) errors.push('Min tid är ogiltig.');
+  if (s.max == null) errors.push('Max tid är ogiltig.');
+  if (s.min != null && s.max != null && s.min > s.max) errors.push('Min tid får inte vara större än max tid.');
+  if (s.windowFactor == null || s.windowFactor < 0) errors.push('Tidstilläggsfaktorn måste vara ett tal ≥ 0.');
+  if (s.lockedFixed == null || s.lockedFixed < 0) errors.push('Fast tillägg för låst kontroll måste vara ett tal ≥ 0.');
+  return { s, errors };
+}
+
+function showMessages(errors, warnings) {
+  const list = (items, cls) => items.length ? `<ul class="${cls}">${items.map(i => `<li>${esc(i)}</li>`).join('')}</ul>` : '';
+  document.getElementById('messages').innerHTML = list(errors, 'err') + list(warnings, 'warn');
+}
+
+function compute() {
+  const { s, errors } = readSettings();
+  if (!loaded.cards) errors.push('Välj en SIconfig-fil.');
+  if (!loaded.defs) errors.push('Välj en definitionsfil.');
+  if (errors.length) { showMessages(errors, []); return; }
+  const data = { cards: loaded.cards, names: loaded.names || new Map(), defs: loaded.defs, duplicates: loaded.duplicates };
+  const warnings = collectWarnings(data);
+  if (!loaded.names) warnings.unshift('Ingen namnfil vald – deltagarna visas med SI-nummer.');
+  lastHtml = buildResultHtml(computeResults(data, s), s);
+  showMessages([], warnings);
+  const frame = document.getElementById('preview');
+  frame.srcdoc = lastHtml;
+  frame.classList.remove('hidden');
+  document.getElementById('btnOpen').disabled = false;
+  document.getElementById('btnDownload').disabled = false;
+}
+
+function resultBlobUrl() {
+  return URL.createObjectURL(new Blob([lastHtml], { type: 'text/html;charset=utf-8' }));
+}
+
+function init() {
+  const sel = document.getElementById('gameType');
+  for (const [id, g] of Object.entries(GAME_TYPES)) sel.add(new Option(g.name, id));
+  restoreSettings();
+  document.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('change', saveSettings));
+
+  bindFile('fileConfig', 'statusConfig', rows => {
+    const r = parseSIConfig(rows);
+    loaded.cards = r.cards;
+    loaded.duplicates = r.duplicates;
+    const date = document.getElementById('date');
+    if (!date.value && r.readOnDate) { date.value = r.readOnDate; saveSettings(); }
+    return `${r.cards.size} utlästa SI-pinnar`;
+  });
+  bindFile('fileNames', 'statusNames', rows => {
+    loaded.names = parseNames(rows);
+    return `${loaded.names.size} deltagare`;
+  });
+  bindFile('fileDefs', 'statusDefs', rows => {
+    loaded.defs = parseDefinitions(rows);
+    return `${loaded.defs.unlocks.size} upplåsande kontroller, ${loaded.defs.valueByCode.size} kodsiffror`;
+  });
+
+  document.getElementById('btnCompute').addEventListener('click', compute);
+  document.getElementById('btnOpen').addEventListener('click', () => window.open(resultBlobUrl(), '_blank'));
+  document.getElementById('btnDownload').addEventListener('click', () => {
+    const a = document.createElement('a');
+    const { s } = readSettings();
+    const name = [(s.title || 'Resultat'), s.date].filter(Boolean).join('_').replace(/[^\wåäöÅÄÖ\-]+/g, '_');
+    a.href = resultBlobUrl();
+    a.download = `${name}_resultat.html`;
+    a.click();
+  });
+}
+
+if (typeof document !== 'undefined' && document.getElementById('btnCompute')) init();
+</script>
+</body>
+</html>
