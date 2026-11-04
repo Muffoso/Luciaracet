@@ -18,18 +18,52 @@ Repot innehåller en lösning för att räkna ut och presentera resultat från o
 ## Dataflöde
 
 1. Läs in CSV-filer från `/SIconfig_files`.
-2. Tolka varje rad till en löpare/SI-pinne med starttid, måltid och en lista med stämplingar (kontrollkod + tid).
+2. Tolka varje rad till en löpare/SI-pinne med måltid och en lista med stämplingar (kontrollkod + tid).
 3. Koppla SI-numret till deltagarnamn med hjälp av filerna i `/SINumberToName`.
 4. Applicera kontrolldefinitionerna (kod → tidsavdrag/tidstillägg).
 5. Räkna ut resultat enligt reglerna för vald variant.
 6. Generera och visa/spara HTML-sidor med resultatlistor.
 
-## SportIdent CSV-format
+## Tävlingsinställningar
 
-- Exporterna från SI-Config är normalt semikolonseparerade (`;`) och kan ha teckenkodning Windows-1252 eller UTF-8 med BOM – hantera båda.
-- Kolumnerna innehåller bl.a. SI-nummer (`SIID`), start-, mål-, clear- och check-stämplingar, antal stämplingar och därefter upprepade kolumngrupper per stämpling (`Record N CN`, `Record N DOW`, `Record N time`).
-- Tider kan sakna datum och ha olika format; räkna med att löptid kan passera midnatt eller att start/mål saknas.
-- Kontrollera alltid kolumnnamnen mot faktiska filer i `/SIconfig_files` innan parsern ändras – utgå inte från fasta kolumnindex.
+Programmet ska **bortse från starttid/startstämpling** i SIconfig-filen om sådan förekommer (kolumnerna `Start CN/DOW/time` och `Start_r CN/DOW/time`). I stället ska HTML-sidan efterfråga:
+
+- **Starttid** – gemensam starttid för tävlingen (klockslag, t.ex. `10:00:00`).
+- **Min tid** – minsta tillåtna tid.
+- **Max tid** – högsta tillåtna tid.
+- **Tidstilläggsfaktor** – hur många gångers tidstillägg spelaren får för den tid som hamnar utanför tidsfönstret mellan min tid och max tid.
+
+Löptiden räknas från den angivna starttiden till målstämplingen (`Finish time`). Ligger löptiden utanför intervallet [min tid, max tid] får spelaren ett tidstillägg på *faktor × antal sekunder utanför intervallet*. Exempel: med faktor 5 och en löptid som är 12 sekunder kortare än min tid (eller 12 sekunder längre än max tid) blir tidstillägget 5 × 12 = 60 sekunder.
+
+## Filformat
+
+Kontrollera alltid kolumnnamnen mot faktiska filer innan parsern ändras. Slå upp kolumner via namn i rubrikraden, inte via fasta kolumnindex.
+
+### `/SIconfig_files` – utläsning från SI-Config
+
+- Semikolonseparerad (`;`), CRLF-radslut, teckenkodning ISO-8859-1/Windows-1252 (hantera även UTF-8 med BOM).
+- Första raden är rubrikrad, därefter en rad per utläst SI-pinne.
+- Viktiga kolumner:
+  - `SIID` – SI-numret, används för koppling mot `/SINumberToName`.
+  - `Finish CN`, `Finish DOW`, `Finish time` – målstämpling. `Finish_r *` är en reservkopia av samma stämpling.
+  - `Clear *`, `Clear_r *`, `Check *` – clear/check-stämplingar, ignoreras vid resultatberäkning.
+  - `Start *`, `Start_r *` – startstämpling, **ignoreras** (se Tävlingsinställningar).
+  - `First name`, `Last name`, `Class`, `Club` m.fl. – personuppgifter lagrade i pinnen. Ofta tomma eller felaktiga; namn hämtas i stället från `/SINumberToName`.
+  - `No. of records` – antal stämplingar.
+  - `Record N CN`, `Record N DOW`, `Record N time` – stämpling nr N: kontrollkod, veckodag och klockslag. `Record N CN` är kolumnen som innehåller kodsiffran för de olika kontroller som spelaren stämplat vid, i stämplingsordning. Det är dessa kodsiffror som matchas mot kontrolldefinitionerna och spelreglerna. Kolumngrupperna upprepas för många N; använd `No. of records` och tomma fält för att avgöra var stämplingarna tar slut.
+- Tider anges som klockslag `HH:MM:SS` med inledande mellanslag (t.ex. ` 10:20:01`) och utan datum. Veckodag anges förkortad på engelska (`Mo`, `Tu`, `We`, `Th`, `Fr`, `Sa`, `Su`).
+- `Read on` är tidpunkten för utläsningen (`YYYY-MM-DD HH:MM:SS`).
+- Decimaltal använder kommatecken (t.ex. `Battery voltage` = `2,98`).
+
+### `/SINumberToName` – koppling SI-nummer → deltagare
+
+- Kommaseparerad (`,`), teckenkodning UTF-8.
+- Rubrikrad: `Sportident,Namn,Efternamn,Klass`
+  - `Sportident` – SI-numret, matchas mot `SIID` i SIconfig-filen.
+  - `Namn` – förnamn.
+  - `Efternamn` – efternamn.
+  - `Klass` – deltagarens klass (t.ex. `HD12+`).
+- Exempel (påhittat): `1234567,Anna,Andersson,HD12+`
 
 ## Konventioner
 
