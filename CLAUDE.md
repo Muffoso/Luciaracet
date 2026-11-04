@@ -81,7 +81,8 @@ Kontrollera alltid kolumnnamnen mot faktiska filer innan parsern ändras. Slå u
   - En upplåsande kontroll ger aldrig tidstillägg.
   - Är en upplåsande kontroll samtidigt upplåst ges först avdraget, därefter byts upplåsningen.
   - Tidstillägget för stämpling på låst kontroll är antingen kontrollens värde i definitionsfilen eller ett fast värde (val på sidan). Kodsiffror som saknas i definitionsfilen får det fasta värdet.
-- Resultat = löptid + tillägg för tidsfönster + tillägg för låsta kontroller − avdrag. Lägst resultat vinner.
+- Totaltid = löptid + tillägg för max/min tid − avdrag + tillägg för låsta kontroller. Lägst totaltid vinner.
+- Resultatet delas alltid upp per klass (klassen står som rubrik, ingen klasskolumn). Användaren kan välja en enskild klass, så att varje klass kan räknas ut för sig med en egen definitionsfil. Kolumner: Plac, Namn, SI-nr, Löptid, Max/min tid, Avdrag, Tillägg, Totaltid.
 - Resultatsidan genereras som en fristående HTML-fil och kan öppnas i ny flik eller laddas ner. Inställningar sparas i webbläsarens `localStorage`.
 
 ## Konventioner

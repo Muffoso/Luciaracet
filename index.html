@@ -80,6 +80,10 @@
       <label>Spelvariant
         <select id="gameType" data-setting></select>
       </label>
+      <label>Klass
+        <small>Beräkna resultat för alla klasser eller en klass i taget</small>
+        <select id="classFilter"><option value="">Alla klasser</option></select>
+      </label>
       <label>Tävlingens namn
         <input type="text" id="title" data-setting value="Luciaracet">
       </label>
@@ -120,7 +124,6 @@
       </label>
     </div>
     <div class="grid" style="margin-top:16px">
-      <label class="check"><input type="checkbox" id="groupByClass" data-setting checked> Dela upp resultatet per klass</label>
       <label class="check"><input type="checkbox" id="showPunches" data-setting checked> Visa stämplingar per deltagare</label>
       <label class="check"><input type="checkbox" id="showDnf" data-setting checked> Visa deltagare utan målstämpling</label>
     </div>
@@ -378,6 +381,10 @@ function computeResults(data, settings) {
   return results;
 }
 
+function classOf(r) {
+  return r.cls || 'Utan klass';
+}
+
 function rank(list) {
   const finished = list.filter(r => r.finished).sort((a, b) => a.total - b.total || a.run - b.run);
   finished.forEach((r, i) => {
@@ -410,12 +417,12 @@ function esc(s) {
 function buildResultHtml(results, settings) {
   const groups = new Map();
   for (const r of results) {
-    const key = settings.groupByClass ? (r.cls || 'Utan klass') : '';
+    const key = classOf(r);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(r);
   }
   const keys = [...groups.keys()].sort((a, b) => a.localeCompare(b, 'sv'));
-  const cols = 9;
+  const cols = 8;
 
   const punchRow = r => {
     if (!settings.showPunches || !r.events.length) return '';
@@ -430,11 +437,10 @@ function buildResultHtml(results, settings) {
       <td class="num">${r.finished ? r.place : ''}</td>
       <td>${esc(r.name)}</td>
       <td class="muted">${esc(r.siid)}</td>
-      <td class="muted">${esc(r.cls)}</td>
       <td class="num">${r.finished ? formatDuration(r.run) : 'Ej mål'}</td>
       <td class="num">${r.finished && r.windowPenalty ? formatDuration(r.windowPenalty, true) : ''}</td>
-      <td class="num">${r.penalty ? formatDuration(r.penalty, true) : ''}</td>
       <td class="num">${r.deduction ? formatDuration(-r.deduction) : ''}</td>
+      <td class="num">${r.penalty ? formatDuration(r.penalty, true) : ''}</td>
       <td class="num total">${r.finished ? formatDuration(r.total) : ''}</td>
     </tr>${punchRow(r)}`;
 
@@ -442,10 +448,10 @@ function buildResultHtml(results, settings) {
     const { finished, dnf } = rank(groups.get(k));
     const list = settings.showDnf ? finished.concat(dnf) : finished;
     return `<section>
-    ${k ? `<h2>${esc(k)}</h2>` : ''}
+    <h2>${esc(k)}</h2>
     <div class="scroll"><table>
-      <thead><tr><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th>Klass</th><th class="num">Löptid</th>
-        <th class="num">Tidsfönster</th><th class="num">Låsta</th><th class="num">Avdrag</th><th class="num">Resultat</th></tr></thead>
+      <thead><tr><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th class="num">Löptid</th>
+        <th class="num">Max/min tid</th><th class="num">Avdrag</th><th class="num">Tillägg</th><th class="num">Totaltid</th></tr></thead>
       <tbody>${list.map(row).join('')}</tbody>
     </table></div>
   </section>`;
@@ -496,10 +502,10 @@ function buildResultHtml(results, settings) {
 <div class="wrap">
   <h1>${esc(settings.title || 'Resultat')}</h1>
   <p class="meta">${esc([settings.date, game].filter(Boolean).join(' · '))}</p>
-  <p class="meta">Start ${esc(formatClock(settings.start))} · Tidsfönster ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
-    · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför tidsfönstret</p>
+  <p class="meta">Start ${esc(formatClock(settings.start))} · Min/max tid ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
+    · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför min/max tid</p>
   ${tables}
-  <p class="legend">Resultat = löptid + tillägg för tidsfönster + tillägg för låsta kontroller − avdrag.
+  <p class="legend">Totaltid = löptid + tillägg för max/min tid − avdrag + tillägg för låsta kontroller.
     ${settings.showPunches ? 'Stämplingar: <span class="chip unlock">upplåsning</span><span class="chip deduction">avdrag</span><span class="chip penalty">låst kontroll</span><span class="chip">inget händer</span>' : ''}</p>
   <footer>Genererad ${esc(generated)}</footer>
 </div>
@@ -554,6 +560,7 @@ function readSettings() {
   const errors = [];
   const s = {
     gameType: v('gameType'),
+    classFilter: v('classFilter'),
     title: v('title').trim(),
     date: v('date').trim(),
     start: parseClock(v('startTime')),
@@ -563,7 +570,6 @@ function readSettings() {
     unit: Number(v('defUnit')),
     lockedMode: v('lockedMode'),
     lockedFixed: parseNumber(v('lockedFixed')),
-    groupByClass: document.getElementById('groupByClass').checked,
     showPunches: document.getElementById('showPunches').checked,
     showDnf: document.getElementById('showDnf').checked,
   };
@@ -586,7 +592,13 @@ function compute() {
   if (!loaded.cards) errors.push('Välj en SIconfig-fil.');
   if (!loaded.defs) errors.push('Välj en definitionsfil.');
   if (errors.length) { showMessages(errors, []); return; }
-  const data = { cards: loaded.cards, names: loaded.names || new Map(), defs: loaded.defs, duplicates: loaded.duplicates };
+  const names = loaded.names || new Map();
+  let cards = loaded.cards;
+  if (s.classFilter) {
+    cards = new Map([...cards].filter(([siid]) => classOf(names.get(siid) || {}) === s.classFilter));
+    if (!cards.size) { showMessages([`Inga utlästa SI-pinnar i klassen ${s.classFilter}.`], []); return; }
+  }
+  const data = { cards, names, defs: loaded.defs, duplicates: loaded.duplicates.filter(siid => cards.has(siid)) };
   const warnings = collectWarnings(data);
   if (!loaded.names) warnings.unshift('Ingen namnfil vald – deltagarna visas med SI-nummer.');
   lastHtml = buildResultHtml(computeResults(data, s), s);
@@ -596,6 +608,18 @@ function compute() {
   frame.classList.remove('hidden');
   document.getElementById('btnOpen').disabled = false;
   document.getElementById('btnDownload').disabled = false;
+}
+
+// Klasser hämtas från namnfilen. SI-nummer utan namn hamnar i "Utan klass".
+function updateClassOptions() {
+  const sel = document.getElementById('classFilter');
+  const current = sel.value;
+  const names = loaded.names || new Map();
+  const classes = new Set([...names.values()].map(classOf));
+  if (loaded.cards && [...loaded.cards.keys()].some(siid => !names.has(siid))) classes.add(classOf({}));
+  sel.length = 1;
+  for (const c of [...classes].sort((a, b) => a.localeCompare(b, 'sv'))) sel.add(new Option(c, c));
+  sel.value = classes.has(current) ? current : '';
 }
 
 function resultBlobUrl() {
@@ -614,10 +638,12 @@ function init() {
     loaded.duplicates = r.duplicates;
     const date = document.getElementById('date');
     if (!date.value && r.readOnDate) { date.value = r.readOnDate; saveSettings(); }
+    updateClassOptions();
     return `${r.cards.size} utlästa SI-pinnar`;
   });
   bindFile('fileNames', 'statusNames', rows => {
     loaded.names = parseNames(rows);
+    updateClassOptions();
     return `${loaded.names.size} deltagare`;
   });
   bindFile('fileDefs', 'statusDefs', rows => {
@@ -630,7 +656,7 @@ function init() {
   document.getElementById('btnDownload').addEventListener('click', () => {
     const a = document.createElement('a');
     const { s } = readSettings();
-    const name = [(s.title || 'Resultat'), s.date].filter(Boolean).join('_').replace(/[^\wåäöÅÄÖ\-]+/g, '_');
+    const name = [(s.title || 'Resultat'), s.classFilter, s.date].filter(Boolean).join('_').replace(/[^\wåäöÅÄÖ\-]+/g, '_');
     a.href = resultBlobUrl();
     a.download = `${name}_resultat.html`;
     a.click();
