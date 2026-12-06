@@ -44,6 +44,9 @@
   #messages ul { margin: 4px 0 12px; padding-left: 20px; }
   #messages .err { color: var(--err); } #messages .warn { color: var(--warn); }
   iframe { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
+  .files-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .files-note button { padding: 4px 12px; font-size: 13px; }
+  label.publish { margin: 8px 0 12px; font-size: 13px; }
   .hidden { display: none; }
 </style>
 </head>
@@ -72,6 +75,8 @@
         <span class="status" id="statusDefs">Ingen fil vald</span>
       </label>
     </div>
+    <p class="files-note">De senast valda filerna läses in automatiskt när sidan laddas om.
+      <button type="button" id="btnReloadFiles" class="hidden" title="Läs de senast valda filerna från disk igen, t.ex. efter nya utläsningar">↻ Läs om filerna</button></p>
   </section>
 
   <section class="card">
@@ -136,6 +141,11 @@
       <button id="btnOpen" disabled>Öppna resultatsida i ny flik</button>
       <button id="btnDownload" disabled>Ladda ner resultatsida</button>
     </div>
+    <p class="files-note" id="saveNote">Varje uträkning sparas som en ny resultatfil med klockslag i mappen:
+      <strong id="saveDir">ingen mapp vald</strong>
+      <button type="button" id="btnPickDir" title="Välj mappen där index.html ligger">Välj mapp…</button></p>
+    <label class="check publish"><input type="checkbox" id="publishDocs" data-setting checked>
+      Uppdatera även <code>docs/index.html</code> för publicering på GitHub Pages (publicera sedan med <code>publicera.cmd</code>)</label>
     <div id="messages"></div>
     <iframe id="preview" class="hidden" title="Förhandsvisning av resultat"></iframe>
   </section>
@@ -276,7 +286,23 @@ function parseNames(rows) {
   return names;
 }
 
-// Definitionsfil: Kodsiffra upplåsning,Kodsiffror,Avdrag
+// En definition (för en klass): upplåsningar, avdrag och färger.
+function emptyDef(name = '') {
+  return {
+    name,
+    unlocks: new Map(),       // upplåsande kodsiffra -> Map(kodsiffra -> avdrag)
+    valueByCode: new Map(),   // kodsiffra -> avdrag (första förekomsten)
+    colorByUnlock: new Map(), // upplåsande kodsiffra -> färgkod
+    colorByCode: new Map(),   // upplåst kodsiffra -> färgkod (första förekomsten)
+  };
+}
+const EMPTY_DEF = emptyDef();
+
+const classKey = cls => String(cls || '').trim().toLowerCase();
+
+// Definitionsfil: Kodsiffra upplåsning,Kodsiffror,Avdrag[,Färgkod][,Klass]
+// Med kolumnen Klass kan en fil innehålla en definition per klass. Rader utan klass gäller
+// alla klasser som saknar en egen definition.
 function parseDefinitions(rows) {
   if (!rows.length) throw new Error('Filen är tom.');
   const header = rows[0];
@@ -284,18 +310,60 @@ function parseDefinitions(rows) {
   const iUnlock = findColumn(header, h => h.includes('upplås'), 0);
   const iCode = findColumn(header, h => h === 'kodsiffror' || h === 'kodsiffra', 1);
   const iValue = findColumn(header, h => h.includes('avdrag') || h.includes('värde'), 2);
-  const unlocks = new Map();      // upplåsande kodsiffra -> Map(kodsiffra -> avdrag)
-  const valueByCode = new Map();  // kodsiffra -> avdrag (första förekomsten)
+  const iColor = hasHeader ? findColumn(header, h => h.includes('färg'), -1) : -1;
+  const iClass = hasHeader ? findColumn(header, h => h === 'klass', -1) : -1;
+  const byClass = new Map(); // classKey -> definition
   for (const r of hasHeader ? rows.slice(1) : rows) {
     const unlock = (r[iUnlock] || '').trim(), code = (r[iCode] || '').trim();
     const value = parseNumber(r[iValue]);
     if (!unlock || !code || value == null) continue;
-    if (!unlocks.has(unlock)) unlocks.set(unlock, new Map());
-    unlocks.get(unlock).set(code, value);
-    if (!valueByCode.has(code)) valueByCode.set(code, value);
+    const cls = (r[iClass] || '').trim();
+    if (!byClass.has(classKey(cls))) byClass.set(classKey(cls), emptyDef(cls));
+    const d = byClass.get(classKey(cls));
+    if (!d.unlocks.has(unlock)) d.unlocks.set(unlock, new Map());
+    d.unlocks.get(unlock).set(code, value);
+    if (!d.valueByCode.has(code)) d.valueByCode.set(code, value);
+    const color = parseColor(r[iColor]);
+    if (color) {
+      if (!d.colorByUnlock.has(unlock)) d.colorByUnlock.set(unlock, color);
+      if (!d.colorByCode.has(code)) d.colorByCode.set(code, color);
+    }
   }
-  if (!unlocks.size) throw new Error('Hittade inga definitioner i filen.');
-  return { unlocks, valueByCode };
+  if (!byClass.size) throw new Error('Hittade inga definitioner i filen.');
+  return { byClass };
+}
+
+// Definitionen för en klass: klassens egen, annars den klasslösa, annars null.
+function defFor(defs, cls) {
+  if (!defs) return null;
+  return defs.byClass.get(classKey(cls)) || defs.byClass.get('') || null;
+}
+
+function describeDefinitions(defs) {
+  const parts = [...defs.byClass.values()].map(d =>
+    `${d.name || 'alla klasser'} (${d.unlocks.size} upplåsande, ${d.valueByCode.size} kodsiffror)`);
+  return parts.length === 1 ? parts[0] : `${parts.length} definitioner: ${parts.join(', ')}`;
+}
+
+// Färgkod i formatet #rgb eller #rrggbb, annars null.
+function parseColor(s) {
+  const m = String(s || '').trim().match(/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i);
+  if (!m) return null;
+  const h = m[1].length === 3 ? m[1].replace(/./g, c => c + c) : m[1];
+  return '#' + h.toLowerCase();
+}
+
+// En upplåsande kontroll har alltid sin egen färg, även om den också låses upp av en annan färg.
+function controlColor(defs, code) {
+  return (defs && (defs.colorByUnlock.get(code) || defs.colorByCode.get(code))) || null;
+}
+
+// Svart eller vit text beroende på vad som syns bäst mot bakgrundsfärgen.
+function textOn(hex) {
+  const lin = v => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
+  const [r, g, b] = [1, 3, 5].map(i => lin(parseInt(hex.slice(i, i + 2), 16)));
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (L + 0.05) / 0.05 >= 1.05 / (L + 0.05) ? '#111' : '#fff';
 }
 
 // ---------- Spelvarianter ----------
@@ -366,7 +434,10 @@ function computeResults(data, settings) {
       cls: person && person.cls ? person.cls : '',
       finished: card.finish != null,
     };
-    const g = game.compute(card.punches, data.defs, settings);
+    const def = defFor(data.defs, r.cls);
+    r.def = def || EMPTY_DEF;
+    r.noDef = !def;
+    const g = game.compute(card.punches, r.def, settings);
     Object.assign(r, g);
     if (r.finished) {
       let run = card.finish - settings.start;
@@ -399,10 +470,27 @@ function collectWarnings(data) {
   const noName = [...data.cards.keys()].filter(s => !data.names.has(s));
   if (noName.length) w.push(`${noName.length} SI-nummer saknar namn och visas med SI-nummer: ${noName.join(', ')}`);
   if (data.duplicates.length) w.push(`SI-nummer utlästa flera gånger (senaste utläsningen används): ${[...new Set(data.duplicates)].join(', ')}`);
-  const known = new Set([...data.defs.unlocks.keys(), ...data.defs.valueByCode.keys()]);
-  const unknown = new Set();
-  for (const c of data.cards.values()) for (const p of c.punches) if (!known.has(p.code)) unknown.add(p.code);
-  if (unknown.size) w.push(`Kodsiffror som saknas i definitionsfilen (räknas som låsta): ${[...unknown].sort((a, b) => a - b).join(', ')}`);
+  // Kontrollera kodsiffrorna mot definitionen för respektive deltagares klass.
+  const unknown = new Map(); // klassnamn -> Set(kodsiffror)
+  const noDef = new Map();   // klassnamn -> antal deltagare
+  for (const c of data.cards.values()) {
+    const person = data.names.get(c.siid);
+    const cls = person && person.cls ? person.cls : '';
+    const def = defFor(data.defs, cls);
+    if (!def) { noDef.set(classOf({ cls }), (noDef.get(classOf({ cls })) || 0) + 1); continue; }
+    for (const p of c.punches) {
+      if (def.unlocks.has(p.code) || def.valueByCode.has(p.code)) continue;
+      const k = def.name || 'alla klasser';
+      if (!unknown.has(k)) unknown.set(k, new Set());
+      unknown.get(k).add(p.code);
+    }
+  }
+  for (const [cls, n] of noDef) {
+    w.push(`Ingen definition för ${cls} (${n} deltagare) – alla deras stämplingar räknas som låsta.`);
+  }
+  for (const [cls, codes] of unknown) {
+    w.push(`Kodsiffror som saknas i definitionen för ${cls} (räknas som låsta): ${[...codes].sort((a, b) => a - b).join(', ')}`);
+  }
   const noFinish = [...data.cards.values()].filter(c => c.finish == null).length;
   if (noFinish) w.push(`${noFinish} deltagare saknar målstämpling.`);
   return w;
@@ -414,7 +502,22 @@ function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-function buildResultHtml(results, settings) {
+// Öppet hänglås – markerar färgkontrollen (den upplåsande kontrollen) i stämplingslistan.
+const LOCK_ICON = '<svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true">'
+  + '<path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/>'
+  + '<rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>';
+
+// Stämplingschip: fyllning/kantlinje visar vad som hände, färgen visar kontrollens färg.
+function punchChip(code, kind, defs, { delta = '', title = '' } = {}) {
+  const color = controlColor(defs, code);
+  const isKey = !!(defs && defs.unlocks.has(code));
+  const style = color ? ` style="--c:${color};--on:${textOn(color)}"` : '';
+  const mark = kind === 'penalty' ? '✘ ' : '';
+  return `<span class="chip ${kind}${isKey ? ' key' : ''}"${style}${title ? ` title="${esc(title)}"` : ''}>`
+    + `${isKey ? LOCK_ICON : ''}${esc(mark + code)}${delta ? ' ' + esc(delta) : ''}</span>`;
+}
+
+function buildResultHtml(results, settings, defs) {
   const groups = new Map();
   for (const r of results) {
     const key = classOf(r);
@@ -426,39 +529,56 @@ function buildResultHtml(results, settings) {
 
   const punchRow = r => {
     if (!settings.showPunches || !r.events.length) return '';
-    const chips = r.events.map(e => {
-      const delta = e.delta ? ' ' + formatDuration(e.delta, true) : '';
-      return `<span class="chip ${e.kind}" title="${esc(formatClock(e.time) + ' – ' + e.notes.join('. '))}">${esc(e.code)}${esc(delta)}</span>`;
-    }).join('');
+    const chips = r.events.map(e => punchChip(e.code, e.kind, r.def, {
+      delta: e.delta ? formatDuration(e.delta, true) : '',
+      title: formatClock(e.time) + ' – ' + e.notes.join('. '),
+    })).join('');
     return `<tr class="punches"><td></td><td colspan="${cols - 1}">${chips}</td></tr>`;
   };
 
   const row = r => `<tr>
       <td class="num">${r.finished ? r.place : ''}</td>
-      <td>${esc(r.name)}</td>
+      <td class="name" contenteditable="true" spellcheck="false" data-siid="${esc(r.siid)}" title="Klicka för att ändra namnet">${esc(r.name)}</td>
       <td class="muted">${esc(r.siid)}</td>
       <td class="num">${r.finished ? formatDuration(r.run) : 'Ej mål'}</td>
-      <td class="num">${r.finished && r.windowPenalty ? formatDuration(r.windowPenalty, true) : ''}</td>
       <td class="num">${r.deduction ? formatDuration(-r.deduction) : ''}</td>
       <td class="num">${r.penalty ? formatDuration(r.penalty, true) : ''}</td>
+      <td class="num">${r.finished && r.windowPenalty ? formatDuration(r.windowPenalty, true) : ''}</td>
       <td class="num total">${r.finished ? formatDuration(r.total) : ''}</td>
     </tr>${punchRow(r)}`;
 
   const tables = keys.map(k => {
     const { finished, dnf } = rank(groups.get(k));
     const list = settings.showDnf ? finished.concat(dnf) : finished;
+    // Klassnamnet ligger i tabellhuvudet så att det följer med rubrikraden när den ligger kvar överst.
     return `<section>
-    <h2>${esc(k)}</h2>
-    <div class="scroll"><table>
-      <thead><tr><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th class="num">Löptid</th>
-        <th class="num">Max/min tid</th><th class="num">Avdrag</th><th class="num">Tillägg</th><th class="num">Totaltid</th></tr></thead>
+    <table>
+      <thead>
+        <tr class="cls"><th colspan="${cols}"><h2>${esc(k)}</h2></th></tr>
+        <tr class="cols"><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th class="num">Löptid</th>
+        <th class="num">Avdrag</th><th class="num">Tillägg</th><th class="num">Tillägg max/min tid</th><th class="num">Totaltid</th></tr>
+      </thead>
       <tbody>${list.map(row).join('')}</tbody>
-    </table></div>
+    </table>
   </section>`;
   }).join('\n');
 
-  const game = GAME_TYPES[settings.gameType].name;
-  const generated = new Date().toLocaleString('sv-SE');
+  // Färgkontrollerna från alla definitioner (samma kodsiffra visas en gång, med första färgen).
+  const legendDef = emptyDef();
+  for (const d of defs ? defs.byClass.values() : []) {
+    for (const [code, color] of d.colorByUnlock) {
+      if (!legendDef.colorByUnlock.has(code)) { legendDef.colorByUnlock.set(code, color); legendDef.unlocks.set(code, new Map()); }
+    }
+  }
+  const colorKeys = [...legendDef.colorByUnlock.keys()].sort((a, b) => a.localeCompare(b, 'sv', { numeric: true }));
+  const exampleDefs = { unlocks: new Map([['F', null]]), colorByUnlock: new Map(), colorByCode: new Map() };
+  const legendHtml = `${colorKeys.length ? `<p>Färger (färgkontroll): ${colorKeys.map(c => punchChip(c, 'unlock', legendDef)).join('')}</p>` : ''}
+    <p>Stämplingar: ${punchChip('F', 'unlock', exampleDefs)} färgkontroll – låser upp sin färg
+      ${punchChip('31', 'deduction', null, { delta: '−5:00' })} upplåst – avdrag
+      ${punchChip('32', 'penalty', null, { delta: '+5:00' })} låst – tillägg
+      ${punchChip('33', 'neutral', null)} inget händer</p>`;
+
+  const generated = (settings.generatedAt || new Date()).toLocaleString('sv-SE');
   return `<!doctype html>
 <html lang="sv">
 <head>
@@ -467,48 +587,178 @@ function buildResultHtml(results, settings) {
 <title>${esc(settings.title || 'Resultat')} – resultat</title>
 <style>
   :root { --bg:#fff; --text:#1d2330; --muted:#5b6475; --border:#d8dce3; --head:#f1f3f6;
-    --ded:#1f7a3d; --ded-bg:#e3f4e8; --pen:#b4232f; --pen-bg:#fbe4e6; --unl:#1d5fa8; --unl-bg:#e2edfa; --neu-bg:#eef0f3; }
+    --ded:#1f7a3d; --ded-bg:#e3f4e8; --pen:#b4232f; --pen-bg:#fbe4e6; --unl:#1d5fa8; --unl-bg:#e2edfa; --neu-bg:#eef0f3; --colline:#e3e6eb; }
   @media (prefers-color-scheme: dark) {
     :root { --bg:#14171c; --text:#e6e9ef; --muted:#9aa3b2; --border:#333a46; --head:#1d2129;
-      --ded:#7fdc9c; --ded-bg:#173823; --pen:#ff8f98; --pen-bg:#45191d; --unl:#8cbcf5; --unl-bg:#182c45; --neu-bg:#252a33; }
+      --ded:#7fdc9c; --ded-bg:#173823; --pen:#ff8f98; --pen-bg:#45191d; --unl:#8cbcf5; --unl-bg:#182c45; --neu-bg:#252a33; --colline:#2a303a; }
   }
   * { box-sizing: border-box; }
   body { margin: 0; padding: 24px 16px; background: var(--bg); color: var(--text);
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
   .wrap { max-width: 1000px; margin: 0 auto; }
   h1 { margin: 0 0 4px; font-size: 28px; }
-  h2 { margin: 28px 0 8px; font-size: 20px; }
+  h2 { margin: 0; font-size: 20px; }
   .meta { color: var(--muted); margin: 0 0 8px; }
-  .scroll { overflow-x: auto; }
+  section { margin-top: 20px; }
   table { width: 100%; border-collapse: collapse; }
   th, td { padding: 6px 8px; text-align: left; border-bottom: 1px solid var(--border); white-space: nowrap; }
   th { background: var(--head); font-size: 13px; }
+  /* Klassnamn + rubrikrad ligger kvar överst när man scrollar inom klassen */
+  /* Sidhuvudet (titel, datum, inställningar) ligger kvar överst; tabellhuvudet hamnar direkt under.
+     --top-h sätts av skriptet till sidhuvudets faktiska höjd. */
+  :root { --top-h: 112px; }
+  body { padding-top: 0; }
+  header.top { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 16px 0 8px;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+  header.top .meta:last-child { margin-bottom: 0; }
+  h1 .date { margin-left: .5em; }
+  thead { position: sticky; top: var(--top-h); z-index: 2; box-shadow: 0 2px 0 var(--border); }
+  thead tr.cls th { background: var(--bg); padding: 8px 8px 6px; border-bottom: none; }
+  /* Redigerbara namn */
+  td.name { cursor: text; border-radius: 3px; }
+  td.name:hover { box-shadow: inset 0 -1px 0 var(--muted); }
+  td.name:focus { outline: 2px solid var(--unl); outline-offset: -2px; background: var(--unl-bg); }
+  td.name.edited::after { content: " ✎"; color: var(--muted); font-size: 12px; }
+  /* Autoscroll */
+  /* Autoscroll-panelen ligger till höger i sidhuvudet */
+  .tools { flex: none; display: flex; align-items: center; gap: 4px; font-size: 14px; }
+  .tools button { font: inherit; min-width: 36px; height: 34px; padding: 0 10px; border: 1px solid var(--border);
+    border-radius: 7px; background: var(--head); color: var(--text); cursor: pointer; }
+  .tools button:hover { border-color: var(--muted); }
+  .tools #asToggle { font-weight: 600; min-width: 128px; }
+  .tools .speed { min-width: 62px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+  /* Ljusgrå kolumnlinjer i rubrikraden och deltagarraderna (inte i stämplingsraden) */
+  tr.cols th + th, tbody tr:not(.punches) td + td { border-left: 1px solid var(--colline); }
   .total { font-weight: 700; }
   .muted { color: var(--muted); }
   tr.punches td { border-bottom: 1px solid var(--border); padding-top: 0; white-space: normal; }
   tr:has(+ tr.punches) td { border-bottom: none; }
-  .chip { display: inline-block; margin: 0 4px 4px 0; padding: 1px 6px; border-radius: 4px;
-    font-size: 12px; font-variant-numeric: tabular-nums; background: var(--neu-bg); }
-  .chip.deduction { background: var(--ded-bg); color: var(--ded); }
-  .chip.penalty { background: var(--pen-bg); color: var(--pen); }
-  .chip.unlock { background: var(--unl-bg); color: var(--unl); font-weight: 600; }
+  /* --c = kontrollens färg från definitionsfilen, --on = textfärg som syns mot den */
+  .chip { --c: #c9ced6; --on: #111; display: inline-flex; align-items: center; gap: 4px;
+    margin: 0 4px 5px 0; padding: 1px 7px; border-radius: 4px; border: 2px solid var(--c);
+    font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; vertical-align: middle;
+    background: var(--c); color: var(--on);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  /* avdrag och upplåsning: fylld i kontrollens färg */
+  .chip.deduction { font-weight: 600; }
+  /* låst kontroll: bara kantlinje i färgen, rött kryss och tillägg */
+  .chip.penalty { background: var(--bg); background: color-mix(in srgb, var(--c) 18%, var(--bg));
+    color: var(--pen); font-weight: 700; }
+  /* inget händer: streckad kantlinje */
+  .chip.neutral { background: var(--bg); color: var(--muted); border-style: dashed; }
+  /* färgkontroll (upplåsande): rund form, mörk ring och hänglås, lite luft före = ny färg börjar */
+  .chip.key { border-radius: 999px; padding: 1px 9px 1px 7px; font-weight: 700;
+    box-shadow: 0 0 0 1.5px var(--text); margin-left: 8px; }
+  td > .chip.key:first-child { margin-left: 2px; }
+  .chip .lock { flex: none; }
+  .legend .chip { margin-bottom: 2px; }
+  .legend p { margin: 0 0 8px; }
   .legend { font-size: 13px; color: var(--muted); margin-top: 24px; }
   footer { margin-top: 24px; font-size: 12px; color: var(--muted); }
-  @media print { body { padding: 0; } section { break-inside: avoid-page; } }
+  @media print { body { padding: 0; } section { break-inside: avoid-page; } .tools { display: none; }
+    thead, header.top { position: static; box-shadow: none; } td.name.edited::after { content: none; } }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <h1>${esc(settings.title || 'Resultat')}</h1>
-  <p class="meta">${esc([settings.date, game].filter(Boolean).join(' · '))}</p>
-  <p class="meta">Start ${esc(formatClock(settings.start))} · Min/max tid ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
-    · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför min/max tid</p>
+  <header class="top">
+    <div class="titles">
+    <h1>${esc(settings.title || 'Resultat')}${settings.date ? `<span class="date">${esc(settings.date)}</span>` : ''}</h1>
+    <p class="meta">Start ${esc(formatClock(settings.start))} · Min/max tid ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
+      · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför min/max tid</p>
+      <p class="meta updated">Senast uppdaterad <strong>${esc(generated)}</strong></p>
+    </div>
+    <div class="tools" role="toolbar" aria-label="Autoscroll">
+      <button type="button" id="asToggle" title="Scrolla långsamt upp och ner genom hela resultatlistan">⏸ Stoppa</button>
+      <button type="button" id="asSlower" title="Långsammare" aria-label="Långsammare">−</button>
+      <span class="speed" id="asSpeed"></span>
+      <button type="button" id="asFaster" title="Snabbare" aria-label="Snabbare">+</button>
+    </div>
+  </header>
   ${tables}
-  <p class="legend">Totaltid = löptid + tillägg för max/min tid − avdrag + tillägg för låsta kontroller.
-    ${settings.showPunches ? 'Stämplingar: <span class="chip unlock">upplåsning</span><span class="chip deduction">avdrag</span><span class="chip penalty">låst kontroll</span><span class="chip">inget händer</span>' : ''}</p>
+  <div class="legend">
+    <p>Totaltid = löptid + tillägg för max/min tid − avdrag + tillägg för låsta kontroller.</p>
+    ${settings.showPunches ? legendHtml : ''}
+  </div>
   <footer>Genererad ${esc(generated)}</footer>
 </div>
+<script>
+(function () {
+  // ---- Tabellhuvudet läggs direkt under sidhuvudet, även om sidhuvudet radbryts ----
+  var top = document.querySelector('header.top');
+  function setTopH() { document.documentElement.style.setProperty('--top-h', top.offsetHeight + 'px'); }
+  setTopH();
+  if (window.ResizeObserver) new ResizeObserver(setTopH).observe(top); else window.addEventListener('resize', setTopH);
+
+  // ---- Redigerbara namn, sparas i webbläsaren (localStorage) ----
+  var KEY = ${JSON.stringify('luciaracet.names.' + (settings.title || '') + '|' + (settings.date || '')).replace(/</g, '\\u003c')};
+  var store = {};
+  try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) {}
+  function persist() { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} }
+  document.querySelectorAll('td.name').forEach(function (td) {
+    var id = td.getAttribute('data-siid'), orig = td.textContent;
+    function show() { td.textContent = store[id] || orig; td.classList.toggle('edited', !!store[id]); }
+    show();
+    td.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); td.blur(); }
+      if (e.key === 'Escape') { show(); td.blur(); }
+    });
+    td.addEventListener('blur', function () {
+      var v = td.textContent.replace(/\\s+/g, ' ').trim();
+      if (!v || v === orig) delete store[id]; else store[id] = v; // tomt namn = tillbaka till originalet
+      persist(); show();
+    });
+  });
+
+  // ---- Autoscroll: startar automatiskt från botten med fart 4, scrollar upp till början,
+  //      paus, ner till slutet, paus, osv. ----
+  var SPEEDS = [8, 12, 18, 25, 35, 50, 70, 100, 140, 200]; // pixlar per sekund
+  var PAUSE = 3000, START_LEVEL = 3; // index 3 = "Fart 4/10"
+  var level = START_LEVEL;
+  var running = false, dir = 1, pos = 0, last = 0, pauseUntil = 0;
+  var btn = document.getElementById('asToggle');
+  var label = document.getElementById('asSpeed');
+  function showSpeed() { label.textContent = 'Fart ' + (level + 1) + '/' + SPEEDS.length; }
+  function setLevel(l) {
+    level = Math.max(0, Math.min(SPEEDS.length - 1, l)); showSpeed();
+  }
+  function step(t) {
+    if (!running) return;
+    requestAnimationFrame(step);
+    var dt = last ? Math.min(t - last, 100) / 1000 : 0;
+    last = t;
+    var a = document.activeElement;
+    if (a && a.isContentEditable) return;                       // pausa medan ett namn redigeras
+    if (t < pauseUntil) return;
+    if (Math.abs(window.scrollY - pos) > 3) pos = window.scrollY; // användaren har scrollat själv
+    var max = document.documentElement.scrollHeight - window.innerHeight;
+    if (max <= 0) return;
+    pos += dir * SPEEDS[level] * dt;
+    if (dir > 0 && pos >= max) { pos = max; dir = -1; pauseUntil = t + PAUSE; }
+    else if (dir < 0 && pos <= 0) { pos = 0; dir = 1; pauseUntil = t + PAUSE; }
+    window.scrollTo(0, pos);
+  }
+  function setRunning(on) {
+    running = on; last = 0; pos = window.scrollY;
+    btn.textContent = on ? '⏸ Stoppa' : '▶ Autoscroll';
+    if (on) requestAnimationFrame(step);
+  }
+  btn.addEventListener('click', function () { setRunning(!running); });
+  document.getElementById('asSlower').addEventListener('click', function () { setLevel(level - 1); });
+  document.getElementById('asFaster').addEventListener('click', function () { setLevel(level + 1); });
+  showSpeed();
+
+  // Starta automatiskt: hoppa till botten av listan, vänta en stund och scrolla sedan uppåt.
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  window.addEventListener('load', function () {
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    dir = -1;
+    pauseUntil = performance.now() + PAUSE;
+    setRunning(true);
+  });
+})();
+<\/script>
 </body>
 </html>`;
 }
@@ -542,17 +792,142 @@ function restoreSettings() {
   }
 }
 
+// ---------- Senast valda filer ----------
+// En webbläsare kan inte fylla i en filväljare i förväg. I stället sparas för varje filfält
+// (i IndexedDB) filens namn, en kopia av innehållet och – där webbläsaren stöder det
+// (Chrome/Edge) – en referens till filen på disk. Vid omladdning läses filen om från disk
+// om behörigheten finns kvar, annars används den sparade kopian tills man trycker "Läs om".
+
+const FILE_DB = 'luciaracet', FILE_STORE = 'files';
+const canPickHandles = typeof window !== 'undefined' && typeof window.showOpenFilePicker === 'function';
+const fileSlots = new Map(); // inputId -> { statusId, handler }
+
+function fileDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(FILE_DB, 1);
+    req.onupgradeneeded = () => req.result.createObjectStore(FILE_STORE);
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function fileDbOp(mode, fn) {
+  const db = await fileDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(FILE_STORE, mode);
+    const req = fn(tx.objectStore(FILE_STORE));
+    tx.oncomplete = () => { db.close(); resolve(req && req.result); };
+    tx.onerror = () => { db.close(); reject(tx.error); };
+  });
+}
+const getSavedFile = id => fileDbOp('readonly', st => st.get(id)).catch(() => null);
+const putSavedFile = (id, rec) => fileDbOp('readwrite', st => st.put(rec, id)).catch(() => {});
+
+function savedTime(ms) {
+  return new Date(ms).toLocaleString('sv-SE', { dateStyle: 'short', timeStyle: 'short' });
+}
+
+// Tolka texten och visa status. note läggs till efter statusen, t.ex. att det är en sparad kopia.
+function applyFileText(inputId, name, text, note = '') {
+  const { statusId, handler } = fileSlots.get(inputId);
+  try {
+    const msg = handler(parseCsv(text));
+    setStatus(statusId, `${name}: ${msg}${note}`, 'ok');
+    return true;
+  } catch (e) {
+    setStatus(statusId, `${name}: ${e.message}`, 'err');
+    return false;
+  }
+}
+
+async function loadFile(inputId, file, handle) {
+  const text = await readText(file);
+  if (applyFileText(inputId, file.name, text)) {
+    await putSavedFile(inputId, { name: file.name, text, savedAt: Date.now(), handle: handle || null });
+  }
+  updateReloadButton();
+}
+
+async function readFromHandle(inputId, handle, ask) {
+  let perm = await handle.queryPermission({ mode: 'read' });
+  if (perm !== 'granted' && ask) perm = await handle.requestPermission({ mode: 'read' });
+  if (perm !== 'granted') return false;
+  await loadFile(inputId, await handle.getFile(), handle);
+  return true;
+}
+
+async function pickFile(inputId) {
+  const rec = await getSavedFile(inputId);
+  const opts = { id: inputId, types: [{ description: 'CSV-fil', accept: { 'text/csv': ['.csv', '.txt'] } }] };
+  if (rec && rec.handle) opts.startIn = rec.handle; // öppna i samma mapp som förra gången
+  let handle;
+  try {
+    [handle] = await window.showOpenFilePicker(opts);
+  } catch (e) {
+    if (e.name === 'AbortError') return;
+    delete opts.startIn; // t.ex. om den gamla filen är flyttad
+    try { [handle] = await window.showOpenFilePicker(opts); } catch (e2) { return; }
+  }
+  try {
+    await loadFile(inputId, await handle.getFile(), handle);
+  } catch (e) {
+    setStatus(fileSlots.get(inputId).statusId, `${handle.name}: ${e.message}`, 'err');
+  }
+}
+
 function bindFile(inputId, statusId, handler) {
-  document.getElementById(inputId).addEventListener('change', async ev => {
+  fileSlots.set(inputId, { statusId, handler });
+  const input = document.getElementById(inputId);
+  if (canPickHandles) {
+    input.addEventListener('click', ev => { ev.preventDefault(); pickFile(inputId); });
+  }
+  input.addEventListener('change', async ev => {
     const file = ev.target.files[0];
     if (!file) return;
-    try {
-      const msg = handler(parseCsv(await readText(file)));
-      setStatus(statusId, `${file.name}: ${msg}`, 'ok');
-    } catch (e) {
-      setStatus(statusId, `${file.name}: ${e.message}`, 'err');
-    }
+    try { await loadFile(inputId, file, null); }
+    catch (e) { setStatus(statusId, `${file.name}: ${e.message}`, 'err'); }
   });
+}
+
+// Vid sidladdning: läs in de senast valda filerna.
+async function restoreFiles() {
+  for (const inputId of fileSlots.keys()) {
+    const rec = await getSavedFile(inputId);
+    if (!rec) continue;
+    let fresh = false;
+    if (rec.handle) {
+      try { fresh = await readFromHandle(inputId, rec.handle, false); } catch (e) { fresh = false; }
+    }
+    if (!fresh) {
+      const note = ` – sparad kopia från ${savedTime(rec.savedAt)}`
+        + (rec.handle ? ', tryck "Läs om filerna" för senaste versionen' : '');
+      applyFileText(inputId, rec.name, rec.text, note);
+    }
+  }
+  updateReloadButton();
+}
+
+// "Läs om filerna": läser de senast valda filerna från disk igen (t.ex. efter nya utläsningar).
+async function reloadFiles() {
+  for (const inputId of fileSlots.keys()) {
+    const rec = await getSavedFile(inputId);
+    if (!rec || !rec.handle) continue;
+    try {
+      if (!await readFromHandle(inputId, rec.handle, true)) {
+        setStatus(fileSlots.get(inputId).statusId, `${rec.name}: behörighet saknas – tryck "Läs om filerna" igen eller välj filen`, 'err');
+      }
+    } catch (e) {
+      setStatus(fileSlots.get(inputId).statusId, `${rec.name}: kunde inte läsas (${e.message}) – tryck "Läs om filerna" igen eller välj filen`, 'err');
+    }
+  }
+}
+
+async function updateReloadButton() {
+  const btn = document.getElementById('btnReloadFiles');
+  if (!btn) return;
+  let any = false;
+  for (const id of fileSlots.keys()) { const r = await getSavedFile(id); if (r && r.handle) any = true; }
+  btn.classList.toggle('hidden', !any);
 }
 
 function readSettings() {
@@ -572,6 +947,7 @@ function readSettings() {
     lockedFixed: parseNumber(v('lockedFixed')),
     showPunches: document.getElementById('showPunches').checked,
     showDnf: document.getElementById('showDnf').checked,
+    publishDocs: document.getElementById('publishDocs').checked,
   };
   if (s.start == null) errors.push('Starttiden måste anges som klockslag, t.ex. 10:00:00.');
   if (s.min == null) errors.push('Min tid är ogiltig.');
@@ -587,7 +963,76 @@ function showMessages(errors, warnings) {
   document.getElementById('messages').innerHTML = list(errors, 'err') + list(warnings, 'warn');
 }
 
-function compute() {
+// ---------- Spara resultatfil i mappen ----------
+// En lokal sida kan inte skriva i sin egen mapp utan lov. Användaren väljer mappen (den där
+// index.html ligger) en gång; referensen sparas i IndexedDB och återanvänds. Utan stöd för
+// showDirectoryPicker (t.ex. Firefox) laddas filen ner i stället.
+
+const canPickDir = typeof window !== 'undefined' && typeof window.showDirectoryPicker === 'function';
+const RESULT_DIR_KEY = 'resultDir';
+
+function stamp(d) {
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}_${p(d.getHours())}-${p(d.getMinutes())}-${p(d.getSeconds())}`;
+}
+
+function resultFileName(s, when) {
+  const base = [(s.title || 'Resultat'), s.classFilter].filter(Boolean).join('_').replace(/[^\wåäöÅÄÖ\-]+/g, '_');
+  return `${base}_resultat_${stamp(when)}.html`;
+}
+
+async function pickResultDir() {
+  const dir = await window.showDirectoryPicker({ id: 'results', mode: 'readwrite' });
+  await putSavedFile(RESULT_DIR_KEY, dir);
+  let hasIndex = true;
+  try { await dir.getFileHandle('index.html'); } catch (e) { hasIndex = false; }
+  showSaveDir(dir, hasIndex ? '' : ' (obs: mappen innehåller ingen index.html)');
+  return dir;
+}
+
+function showSaveDir(dir, note = '') {
+  document.getElementById('saveDir').textContent = dir ? dir.name + note : 'ingen mapp vald';
+}
+
+async function writeFile(dir, name, content) {
+  const fh = await dir.getFileHandle(name, { create: true });
+  const w = await fh.createWritable();
+  await w.write(content);
+  await w.close();
+}
+
+// GitHub Pages publicerar mappen docs: docs/index.html är alltid den senaste resultatlistan.
+// .nojekyll gör att GitHub visar filen som den är.
+async function writePublishCopy(dir, html) {
+  const docs = await dir.getDirectoryHandle('docs', { create: true });
+  await writeFile(docs, 'index.html', html);
+  try { await docs.getFileHandle('.nojekyll'); } catch (e) { await writeFile(docs, '.nojekyll', ''); }
+}
+
+async function saveResultFile(name, html, publish) {
+  if (!canPickDir) {
+    downloadResult(name);
+    return `Resultatfilen ${name} laddades ner (webbläsaren kan inte spara direkt i en mapp`
+      + (publish ? ', så docs/index.html uppdaterades inte' : '') + ').';
+  }
+  let dir = await getSavedFile(RESULT_DIR_KEY);
+  if (dir && (await dir.queryPermission({ mode: 'readwrite' })) !== 'granted'
+      && (await dir.requestPermission({ mode: 'readwrite' })) !== 'granted') dir = null;
+  if (!dir) dir = await pickResultDir();
+  await writeFile(dir, name, html);
+  if (!publish) return `Sparad: ${name} i mappen ${dir.name}.`;
+  await writePublishCopy(dir, html);
+  return `Sparad: ${name} i mappen ${dir.name}. docs/index.html är uppdaterad – kör publicera.cmd för att publicera på GitHub.`;
+}
+
+function downloadResult(name) {
+  const a = document.createElement('a');
+  a.href = resultBlobUrl();
+  a.download = name;
+  a.click();
+}
+
+async function compute() {
   const { s, errors } = readSettings();
   if (!loaded.cards) errors.push('Välj en SIconfig-fil.');
   if (!loaded.defs) errors.push('Välj en definitionsfil.');
@@ -601,13 +1046,30 @@ function compute() {
   const data = { cards, names, defs: loaded.defs, duplicates: loaded.duplicates.filter(siid => cards.has(siid)) };
   const warnings = collectWarnings(data);
   if (!loaded.names) warnings.unshift('Ingen namnfil vald – deltagarna visas med SI-nummer.');
-  lastHtml = buildResultHtml(computeResults(data, s), s);
+  const now = new Date();
+  s.generatedAt = now;
+  lastHtml = buildResultHtml(computeResults(data, s), s, data.defs);
   showMessages([], warnings);
   const frame = document.getElementById('preview');
   frame.srcdoc = lastHtml;
   frame.classList.remove('hidden');
   document.getElementById('btnOpen').disabled = false;
   document.getElementById('btnDownload').disabled = false;
+
+  const html = lastHtml, name = resultFileName(s, now);
+  try {
+    showSaved(await saveResultFile(name, html, s.publishDocs), 'ok');
+  } catch (e) {
+    showSaved(e.name === 'AbortError' ? 'Resultatfilen sparades inte (ingen mapp vald).'
+                                      : `Resultatfilen kunde inte sparas: ${e.message}`, 'err');
+  }
+}
+
+function showSaved(text, cls) {
+  const p = document.createElement('p');
+  p.className = 'status ' + cls;
+  p.textContent = text;
+  document.getElementById('messages').prepend(p);
 }
 
 // Klasser hämtas från namnfilen. SI-nummer utan namn hamnar i "Utan klass".
@@ -648,19 +1110,24 @@ function init() {
   });
   bindFile('fileDefs', 'statusDefs', rows => {
     loaded.defs = parseDefinitions(rows);
-    return `${loaded.defs.unlocks.size} upplåsande kontroller, ${loaded.defs.valueByCode.size} kodsiffror`;
+    return describeDefinitions(loaded.defs);
   });
+  document.getElementById('btnReloadFiles').addEventListener('click', reloadFiles);
+  restoreFiles();
 
   document.getElementById('btnCompute').addEventListener('click', compute);
   document.getElementById('btnOpen').addEventListener('click', () => window.open(resultBlobUrl(), '_blank'));
   document.getElementById('btnDownload').addEventListener('click', () => {
-    const a = document.createElement('a');
     const { s } = readSettings();
-    const name = [(s.title || 'Resultat'), s.classFilter, s.date].filter(Boolean).join('_').replace(/[^\wåäöÅÄÖ\-]+/g, '_');
-    a.href = resultBlobUrl();
-    a.download = `${name}_resultat.html`;
-    a.click();
+    downloadResult(resultFileName(s, new Date()));
   });
+  if (canPickDir) {
+    getSavedFile(RESULT_DIR_KEY).then(dir => showSaveDir(dir));
+    document.getElementById('btnPickDir').addEventListener('click', () => pickResultDir().catch(() => {}));
+  } else {
+    document.getElementById('saveNote').textContent =
+      'Webbläsaren kan inte spara direkt i en mapp – varje uträkning laddas i stället ner som en ny resultatfil med klockslag.';
+  }
 }
 
 if (typeof document !== 'undefined' && document.getElementById('btnCompute')) init();

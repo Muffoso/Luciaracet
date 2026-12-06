@@ -62,16 +62,18 @@ Kontrollera alltid kolumnnamnen mot faktiska filer innan parsern ändras. Slå u
   - `Sportident` – SI-numret, matchas mot `SIID` i SIconfig-filen.
   - `Namn` – förnamn.
   - `Efternamn` – efternamn.
-  - `Klass` – deltagarens klass (t.ex. `HD12+`).
-- Exempel (påhittat): `1234567,Anna,Andersson,HD12+`
+  - `Klass` – deltagarens klass (t.ex. `Vuxen/HD14+`). Väljer vilken definition i `/Definitions` som används.
+- Exempel (påhittat): `1234567,Anna,Andersson,Vuxen/HD14+`
 
 ### `/Definitions` – kontrolldefinitioner
 
 - Kommaseparerad (`,`), teckenkodning UTF-8.
-- Rubrikrad: `Kodsiffra upplåsning,Kodsiffror,Avdrag` – en rad per kontroll som en upplåsande kontroll låser upp.
+- Rubrikrad: `Kodsiffra upplåsning,Kodsiffror,Avdrag,Färgkod,Klass` – en rad per kontroll som en upplåsande kontroll låser upp.
   - `Kodsiffra upplåsning` – kodsiffran för den upplåsande kontrollen.
   - `Kodsiffror` – kodsiffran som låses upp.
   - `Avdrag` – tidsavdraget vid stämpling på kontrollen när den är upplåst. Enheten (minuter eller sekunder) väljs på HTML-sidan.
+  - `Färgkod` – valfri, t.ex. `#00ff00`. Färgen för den upplåsande kontrollen och kontrollerna den låser upp. Används bara för presentation i resultatlistan.
+  - `Klass` – valfri. Klassnamnet som i `/SINumberToName` (t.ex. `Ungdom/HD12`, `Vuxen/HD14+`). En fil kan alltså innehålla en definition per klass. Varje deltagare räknas med definitionen för sin klass. Jämförelsen ignorerar skiftläge och mellanslag i början och slutet. Rader utan klass gäller klasser som saknar egen definition. Har en deltagares klass ingen definition räknas alla stämplingar som låsta, och det ges en varning.
 - En kodsiffra kan vara både upplåsande kontroll och upplåst av en annan upplåsande kontroll (t.ex. 60 som låses upp av 52).
 
 ## Implementation i `index.html`
@@ -82,8 +84,13 @@ Kontrollera alltid kolumnnamnen mot faktiska filer innan parsern ändras. Slå u
   - Är en upplåsande kontroll samtidigt upplåst ges först avdraget, därefter byts upplåsningen.
   - Tidstillägget för stämpling på låst kontroll är antingen kontrollens värde i definitionsfilen eller ett fast värde (val på sidan). Kodsiffror som saknas i definitionsfilen får det fasta värdet.
 - Totaltid = löptid + tillägg för max/min tid − avdrag + tillägg för låsta kontroller. Lägst totaltid vinner.
-- Resultatet delas alltid upp per klass (klassen står som rubrik, ingen klasskolumn). Användaren kan välja en enskild klass, så att varje klass kan räknas ut för sig med en egen definitionsfil. Kolumner: Plac, Namn, SI-nr, Löptid, Max/min tid, Avdrag, Tillägg, Totaltid.
+- Resultatet delas alltid upp per klass (klassen står som rubrik, ingen klasskolumn). Användaren kan välja en enskild klass, så att varje klass kan räknas ut för sig med en egen definitionsfil. Kolumner: Plac, Namn, SI-nr, Löptid, Avdrag, Tillägg, Tillägg max/min tid, Totaltid.
+- Stämplingarna visas som chips i kontrollens färgkod (`punchChip`). Upplåsande kontroll (färgkontroll): rund form med mörk ring och hänglås, och en upplåsande kontroll har alltid sin egen färg. Avdrag: fylld i färgen. Låst kontroll: ljus ton med kantlinje, ✘ och tillägg. Inget händer: streckad kantlinje.
+- Resultatsidan: sidhuvudet (`header.top`: titel, datum, inställningar) är sticky överst. Klassnamnet ligger i tabellhuvudet, och hela `thead` är sticky direkt under sidhuvudet (`top: var(--top-h)`, höjden mäts med skript), så att klass och kolumnrubriker ligger kvar inom varje klass. Namn kan redigeras direkt på sidan (contenteditable). Ändringarna sparas i `localStorage` per tävling (titel + datum) och följer inte med om sidan laddas ner på nytt. Autoscroll-kontrollerna ligger till höger i sidhuvudet. När sidan laddas startar autoscrollen automatiskt från botten av listan med fart 4/10 och scrollar sedan upp och ner genom hela listan, med paus i ändarna. Knapparna −/+ ändrar farten i 10 steg, och farten sparas inte, så varje laddning börjar på fart 4. Kontrollerna döljs vid utskrift.
 - Resultatsidan genereras som en fristående HTML-fil och kan öppnas i ny flik eller laddas ner. Inställningar sparas i webbläsarens `localStorage`.
+- Varje klick på "Räkna ut resultat" sparar en ny resultatfil `<titel>[_<klass>]_resultat_ÅÅÅÅ-MM-DD_TT-MM-SS.html` i en mapp som användaren valt en gång (tänkt: mappen där `index.html` ligger). Mappreferensen (`showDirectoryPicker`, readwrite) sparas i IndexedDB under nyckeln `resultDir`. Utan stöd för `showDirectoryPicker` laddas filen ner i stället. Resultatsidans sidhuvud har raden "Senast uppdaterad" med samma tidpunkt som filnamnet (`settings.generatedAt`). De tidsstämplade filerna ignoreras av git (`.gitignore`).
+- Publicering på GitHub Pages: med kryssrutan "Uppdatera även docs/index.html" (förvald) skrivs den senaste resultatlistan också till `docs/index.html`, plus `docs/.nojekyll`. `publicera.cmd` commitar och pushar bara de filerna, och skriver ut adressen (https://muffoso.github.io/Luciaracet/). GitHub Pages ska vara inställt på "Deploy from a branch", `main`, mappen `/docs`.
+- Senast valda filer: en webbläsare kan inte fylla i en filväljare i förväg. Därför sparas för varje filfält i IndexedDB (`luciaracet`/`files`) filnamn, en kopia av innehållet och, i Chrome/Edge, en filreferens (`FileSystemFileHandle` via `showOpenFilePicker`). Vid omladdning läses filen från disk om behörigheten finns kvar, annars används den sparade kopian. Knappen "↻ Läs om filerna" ber om behörighet och läser filerna från disk igen. Utan stöd för `showOpenFilePicker` (t.ex. Firefox) används vanlig filväljare och sparad kopia.
 
 ## Konventioner
 

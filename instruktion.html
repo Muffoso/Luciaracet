@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<title>Så funkar banan – Europa i skogen</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * { box-sizing: border-box; }
+  body {
+    font-family: "Segoe UI", Arial, Helvetica, sans-serif;
+    color: #111;
+    max-width: 182mm;
+    margin: 0 auto;
+    padding: 10mm 0;
+    font-size: 12.5pt;
+    line-height: 1.4;
+  }
+  h1 { font-size: 26pt; margin: 0 0 2mm; }
+  .lead { font-size: 14pt; margin: 0 0 5mm; }
+  h2 {
+    font-size: 15pt;
+    margin: 6mm 0 2.5mm;
+    padding-bottom: 1mm;
+    border-bottom: 2px solid #111;
+  }
+  p { margin: 0 0 2.5mm; }
+  ol.steps { list-style: none; counter-reset: step; padding: 0; margin: 0; }
+  ol.steps li {
+    counter-increment: step;
+    position: relative;
+    padding: 0 0 0 13mm;
+    margin: 0 0 3mm;
+    min-height: 9mm;
+  }
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute; left: 0; top: 0;
+    width: 9mm; height: 9mm;
+    border: 2px solid #111; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 700; font-size: 13pt;
+  }
+  .rules { display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; }
+  .rule { border: 2px solid #111; border-radius: 3mm; padding: 3mm 4mm; }
+  .rule strong.head { display: block; font-size: 13.5pt; margin-bottom: 1mm; }
+  .good { border-color: #1a7f37; }
+  .good strong.head { color: #1a7f37; }
+  .bad { border-color: #c62828; border-width: 3px; }
+  .bad strong.head { color: #c62828; }
+  .mark { font-size: 15pt; margin-right: 1.5mm; }
+  .window {
+    margin-top: 3mm; border: 2px dashed #111; border-radius: 3mm; padding: 3mm 4mm;
+  }
+  .blank {
+    display: inline-block; min-width: 22mm; border-bottom: 1.5px solid #111;
+    height: 1.1em; vertical-align: baseline; margin: 0 1mm;
+  }
+  .formula {
+    margin: 6mm 0 4mm; padding: 4mm; text-align: center;
+    font-size: 17pt; font-weight: 700;
+    background: #eee; border-radius: 3mm;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .tip { font-size: 13pt; border-left: 5px solid #111; padding: 1mm 0 1mm 4mm; margin: 0; }
+  @media print {
+    body { padding: 0; }
+    .rule, .window, .formula, ol.steps li { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<h1>Så funkar banan – Europa i skogen</h1>
+<p class="lead"><strong>Målet:</strong> Kom i mål med så <strong>låg totaltid</strong> som möjligt. Du sänker din tid genom att plocka tidsavdrag.</p>
+
+<p><strong>Kartan:</strong> Europas konturer är ritade ovanpå orienteringskartan. Varje ledtråd pekar på en plats i Europa. Spring till den platsen på kartan, så hittar du en kontroll i skogen.</p>
+
+<h2>Steg för steg</h2>
+<ol class="steps">
+  <li><strong>Välj en färg.</strong> Ta ledtrådarna i den färg du vill köra.</li>
+  <li><strong>Lås upp färgen.</strong> Stämpla på <strong>färgkontrollen</strong> med samma färg. Då är alla kontroller i den färgen upplåsta.</li>
+  <li><strong>Lös ledtrådarna och spring.</strong> Stämpla på kontrollerna i din färg. Varje upplåst kontroll ger <strong>tidsavdrag</strong>. Hur mycket står vid ledtråden.</li>
+  <li><strong>Byt färg när du vill.</strong> Stämpla på en ny färgkontroll. Då låses den nya färgen upp och den gamla låses.</li>
+  <li><strong>Spring i mål.</strong></li>
+</ol>
+
+<h2>Viktigt att komma ihåg</h2>
+<div class="rules">
+  <div class="rule good">
+    <strong class="head"><span class="mark">✔</span>Rätt färg (upplåst)</strong>
+    Du får <strong>tidsavdrag</strong>.
+  </div>
+  <div class="rule bad">
+    <strong class="head"><span class="mark">✘</span>Fel färg (låst)</strong>
+    Du får <strong>tidstillägg</strong>, och <strong>allt låses</strong>. Stämpla på en färgkontroll igen innan du kan få fler avdrag.
+  </div>
+  <div class="rule">
+    <strong class="head"><span class="mark">↻</span>Samma kontroll igen</strong>
+    Varje kontroll ger avdrag <strong>bara en gång</strong>. Stämplar du där igen händer ingenting, varken avdrag eller tillägg.
+  </div>
+  <div class="rule">
+    <strong class="head"><span class="mark">↻</span>Samma färgkontroll igen</strong>
+    Ingenting händer. Färgen är fortfarande upplåst.
+  </div>
+</div>
+
+<div class="window">
+  <strong>⏱ Håll dig inom tidsfönstret.</strong>
+  Löptiden ska ligga mellan <strong>min tid</strong><span class="blank"></span> och <strong>max tid</strong><span class="blank"></span>.
+  Är du utanför får du<span class="blank"></span>sekunder i tillägg för varje sekund du är utanför.
+</div>
+
+<div class="formula">Totaltid = löptid − avdrag + tillägg</div>
+
+<p class="tip"><strong>Tips:</strong> Lås alltid upp färgen först. Kolla på ledtråden att kontrollen har rätt färg innan du stämplar.</p>
+
+</body>
+</html>
