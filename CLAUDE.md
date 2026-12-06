@@ -14,6 +14,9 @@ Repot innehåller en lösning för att räkna ut och presentera resultat från o
 - **Kontrolldefinitioner: `/Definitions`** – tävlingen har definitioner där varje kontrolls kodsiffra kopplas till ett tidsavdrag eller tidstillägg (t.ex. kod 31 → −2 min, kod 45 → +5 min). Definitionerna ska kunna anges/redigeras på HTML-sidan och sparas så att de kan återanvändas.
 - **Regelvarianter** – varje variant av orientering har sina egna regler för hur resultatet räknas fram (t.ex. vilka kontroller som räknas, om en kontroll bara räknas en gång, maxtid, straff för överskriden tid, obligatoriska kontroller). Reglerna ska vara utbytbara så att nya varianter kan läggas till utan att resten av koden påverkas. Reglerna för varje variant ("spel") beskrivs i en egen markdown-fil i `/gameTypes`, t.ex. `gameTypes/unlockAndCollect.md`.
 - **Utdata: genererade HTML-sidor** – utifrån de val man gör på HTML-sidan (variant, klasser, sortering, vilka kolumner som visas m.m.) genereras fristående HTML-sidor som presenterar resultatet, t.ex. för utskrift, visning på skärm eller publicering.
+- **Publicering: `/docs` och `publicera.cmd`** – `docs/index.html` är den senast uträknade resultatlistan. Den publiceras med GitHub Pages på https://muffoso.github.io/Luciaracet/. Pages ska vara inställt på "Deploy from a branch", `main`, mappen `/docs`. Står den på `/ (root)` visar adressen uträkningssidan i stället. `publicera.cmd` (dubbelklick) commitar och pushar bara `docs/`. Publicering sker bara via skriptet, med användarens vanliga git-inloggning. Sidan har ingen publiceringsknapp och inga GitHub-tokens.
+- **Löparinstruktion: `instruktion.html` och `instruktion.docx`** – kort instruktion till löparna om konceptet (färger, upplåsning, avdrag/tillägg, tidsfönster) för utskrift.
+- **Tidsstämplade resultatfiler** (`*_resultat_*.html` i rotmappen) skapas vid varje uträkning och ignoreras av git.
 
 ## Dataflöde
 

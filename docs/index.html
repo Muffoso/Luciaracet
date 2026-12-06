@@ -45,6 +45,10 @@
     border-radius: 7px; background: var(--head); color: var(--text); cursor: pointer; }
   .tools button:hover { border-color: var(--muted); }
   .tools #asToggle { font-weight: 600; min-width: 128px; }
+  header.top .side { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+  .tools.publish #ghPublish { min-width: 172px; font-weight: 600; }
+  .gh-status { font-size: 12px; color: var(--muted); text-align: right; max-width: 320px; }
+  .gh-status.ok { color: var(--ded); } .gh-status.err { color: var(--pen); }
   .tools .speed { min-width: 62px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   /* Ljusgrå kolumnlinjer i rubrikraden och deltagarraderna (inte i stämplingsraden) */
@@ -75,7 +79,7 @@
   .legend p { margin: 0 0 8px; }
   .legend { font-size: 13px; color: var(--muted); margin-top: 24px; }
   footer { margin-top: 24px; font-size: 12px; color: var(--muted); }
-  @media print { body { padding: 0; } section { break-inside: avoid-page; } .tools { display: none; }
+  @media print { body { padding: 0; } section { break-inside: avoid-page; } .tools, .gh-status { display: none; }
     thead, header.top { position: static; box-shadow: none; } td.name.edited::after { content: none; } }
 </style>
 </head>
@@ -86,13 +90,16 @@
     <h1>Luciaracet<span class="date">2026-11-04</span></h1>
     <p class="meta">Start 10:00:00 · Min/max tid 20:00–1:30:00
       · 5 s tillägg per sekund utanför min/max tid</p>
-      <p class="meta updated">Senast uppdaterad <strong>2026-12-06 21:41:05</strong></p>
+      <p class="meta updated">Senast uppdaterad <strong>2026-12-06 21:52:31</strong></p>
     </div>
-    <div class="tools" role="toolbar" aria-label="Autoscroll">
-      <button type="button" id="asToggle" title="Scrolla långsamt upp och ner genom hela resultatlistan">⏸ Stoppa</button>
-      <button type="button" id="asSlower" title="Långsammare" aria-label="Långsammare">−</button>
-      <span class="speed" id="asSpeed"></span>
-      <button type="button" id="asFaster" title="Snabbare" aria-label="Snabbare">+</button>
+    <div class="side">
+      <div class="tools" role="toolbar" aria-label="Autoscroll">
+        <button type="button" id="asToggle" title="Scrolla långsamt upp och ner genom hela resultatlistan">⏸ Stoppa</button>
+        <button type="button" id="asSlower" title="Långsammare" aria-label="Långsammare">−</button>
+        <span class="speed" id="asSpeed"></span>
+        <button type="button" id="asFaster" title="Snabbare" aria-label="Snabbare">+</button>
+      </div>
+      
     </div>
   </header>
   <section>
@@ -104,7 +111,7 @@
       </thead>
       <tbody><tr>
       <td class="num">1</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1120416" title="Klicka för att ändra namnet">Vera Ställberg</td>
+      <td class="name" data-siid="1120416">Vera Ställberg</td>
       <td class="muted">1120416</td>
       <td class="num">58:20</td>
       <td class="num">−35:00</td>
@@ -113,7 +120,7 @@
       <td class="num total">28:20</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:17:11 – Låser upp 31, 39, 46, 47"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:19:57 – Upplåst – tidsavdrag">46 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:19:59 – Upplåst – tidsavdrag">47 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:24:54 – Upplåst – tidsavdrag">31 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:29:15 – Upplåst – tidsavdrag">39 −5:00</span><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:31:30 – Låser upp 34, 41, 50, 51"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:37:02 – Upplåst – tidsavdrag">50 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:39:53 – Upplåst – tidsavdrag">41 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:48:52 – Upplåst – tidsavdrag">51 −5:00</span><span class="chip penalty" style="--c:#ffff00;--on:#111" title="10:51:39 – Låst – tidstillägg, alla kontroller låses">✘ 48 +5:00</span><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:54:04 – Låser upp 34, 41, 50, 51"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span></td></tr><tr>
       <td class="num">2</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="2100580" title="Klicka för att ändra namnet">Ture Persson</td>
+      <td class="name" data-siid="2100580">Ture Persson</td>
       <td class="muted">2100580</td>
       <td class="num">57:15</td>
       <td class="num">−25:00</td>
@@ -122,7 +129,7 @@
       <td class="num total">32:15</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:19:02 – Låser upp 34, 41, 50, 51"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:24:56 – Upplåst – tidsavdrag">41 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:28:11 – Upplåst – tidsavdrag">50 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:31:35 – Upplåst – tidsavdrag">34 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:36:15 – Upplåst – tidsavdrag">51 −5:00</span><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="10:42:32 – Låser upp 33, 40, 45, 48"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:47:34 – Upplåst – tidsavdrag">45 −5:00</span></td></tr><tr>
       <td class="num">3</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1908130" title="Klicka för att ändra namnet">Alva Lönnkvist</td>
+      <td class="name" data-siid="1908130">Alva Lönnkvist</td>
       <td class="muted">1908130</td>
       <td class="num">56:07</td>
       <td class="num">−15:00</td>
@@ -131,7 +138,7 @@
       <td class="num total">46:07</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="10:16:46 – Låser upp 32, 35, 36, 37"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:24:45 – Upplåst – tidsavdrag">36 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:26:15 – Upplåst – tidsavdrag">35 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:29:50 – Upplåst – tidsavdrag">37 −5:00</span><span class="chip penalty" style="--c:#4a86e8;--on:#111" title="10:39:59 – Låst – tidstillägg, alla kontroller låses">✘ 46 +5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="10:45:52 – Låser upp 32, 35, 36, 37"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span></td></tr><tr>
       <td class="num">4</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="36489" title="Klicka för att ändra namnet">Wilma Ohlin</td>
+      <td class="name" data-siid="36489">Wilma Ohlin</td>
       <td class="muted">36489</td>
       <td class="num">57:20</td>
       <td class="num">−10:00</td>
@@ -150,7 +157,7 @@
       </thead>
       <tbody><tr>
       <td class="num">1</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8011692" title="Klicka för att ändra namnet">8011692</td>
+      <td class="name" data-siid="8011692">8011692</td>
       <td class="muted">8011692</td>
       <td class="num">52:33</td>
       <td class="num"></td>
@@ -159,7 +166,7 @@
       <td class="num total">1:12:33</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip penalty" title="10:20:01 – Okänd kodsiffra – tidstillägg, alla kontroller låses">✘ 110 +5:00</span><span class="chip penalty" title="10:26:40 – Okänd kodsiffra – tidstillägg, alla kontroller låses">✘ 54 +5:00</span><span class="chip penalty" title="10:28:52 – Okänd kodsiffra – tidstillägg, alla kontroller låses">✘ 35 +5:00</span><span class="chip penalty" title="10:45:11 – Okänd kodsiffra – tidstillägg, alla kontroller låses">✘ 60 +5:00</span></td></tr><tr>
       <td class="num">2</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="800204" title="Klicka för att ändra namnet">800204</td>
+      <td class="name" data-siid="800204">800204</td>
       <td class="muted">800204</td>
       <td class="num">58:48</td>
       <td class="num"></td>
@@ -178,7 +185,7 @@
       </thead>
       <tbody><tr>
       <td class="num">1</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1100603" title="Klicka för att ändra namnet">Cloe Matthews</td>
+      <td class="name" data-siid="1100603">Cloe Matthews</td>
       <td class="muted">1100603</td>
       <td class="num">55:28</td>
       <td class="num">−20:00</td>
@@ -187,7 +194,7 @@
       <td class="num total">35:28</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="10:21:44 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:31:33 – Upplåst – tidsavdrag">54 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:54:07 – Upplåst – tidsavdrag">72 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:54:28 – Upplåst – tidsavdrag">60 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:54:32 – Upplåst – tidsavdrag">56 −5:00</span></td></tr><tr>
       <td class="num">2</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8000504" title="Klicka för att ändra namnet">Axel Trofast</td>
+      <td class="name" data-siid="8000504">Axel Trofast</td>
       <td class="muted">8000504</td>
       <td class="num">1:18:53</td>
       <td class="num">−40:00</td>
@@ -196,7 +203,7 @@
       <td class="num total">38:53</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:23:33 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:28:34 – Upplåst – tidsavdrag">41 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:38:36 – Upplåst – tidsavdrag">57 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:40:44 – Upplåst – tidsavdrag">34 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:47:13 – Upplåst – tidsavdrag">75 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:56:13 – Upplåst – tidsavdrag">74 −5:00</span><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="11:10:50 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:13:59 – Upplåst – tidsavdrag">42 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:18:15 – Upplåst – tidsavdrag">131 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:18:29 – Upplåst – tidsavdrag">65 −5:00</span></td></tr><tr>
       <td class="num">3</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="940226" title="Klicka för att ändra namnet">Erik Almkvist</td>
+      <td class="name" data-siid="940226">Erik Almkvist</td>
       <td class="muted">940226</td>
       <td class="num">1:23:39</td>
       <td class="num">−40:00</td>
@@ -205,7 +212,7 @@
       <td class="num total">43:39</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:20:16 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:28:16 – Upplåst – tidsavdrag">65 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:42:43 – Upplåst – tidsavdrag">52 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:53:18 – Upplåst – tidsavdrag">42 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:01:48 – Upplåst – tidsavdrag">131 −5:00</span><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="11:14:27 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:14:27 – Upplåst – tidsavdrag">62 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:14:38 – Upplåst – tidsavdrag">53 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:19:08 – Upplåst – tidsavdrag">48 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:23:21 – Upplåst – tidsavdrag">132 −5:00</span></td></tr><tr>
       <td class="num">4</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8511022" title="Klicka för att ändra namnet">Viktor Wistrand</td>
+      <td class="name" data-siid="8511022">Viktor Wistrand</td>
       <td class="muted">8511022</td>
       <td class="num">1:19:36</td>
       <td class="num">−35:00</td>
@@ -214,7 +221,7 @@
       <td class="num total">44:36</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="10:19:04 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:23:10 – Upplåst – tidsavdrag">35 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:38:12 – Upplåst – tidsavdrag">56 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:45:30 – Upplåst – tidsavdrag">60 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:09:25 – Upplåst – tidsavdrag">72 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:14:43 – Upplåst – tidsavdrag">116 −5:00</span><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="11:14:58 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:19:01 – Upplåst – tidsavdrag">57 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:19:15 – Upplåst – tidsavdrag">34 −5:00</span></td></tr><tr>
       <td class="num">5</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1190374" title="Klicka för att ändra namnet">Carl-Johan Arevång</td>
+      <td class="name" data-siid="1190374">Carl-Johan Arevång</td>
       <td class="muted">1190374</td>
       <td class="num">1:23:28</td>
       <td class="num">−40:00</td>
@@ -223,7 +230,7 @@
       <td class="num total">48:28</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:26:24 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:33:13 – Upplåst – tidsavdrag">42 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:48:12 – Upplåst – tidsavdrag">71 −5:00</span><span class="chip penalty" style="--c:#ffff00;--on:#111" title="10:53:21 – Låst – tidstillägg, alla kontroller låses">✘ 62 +5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="11:06:57 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:17:48 – Upplåst – tidsavdrag">72 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:22:49 – Upplåst – tidsavdrag">35 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:22:58 – Upplåst – tidsavdrag">116 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:23:04 – Upplåst – tidsavdrag">60 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:23:07 – Upplåst – tidsavdrag">56 −5:00</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:23:05 – Upplåst – tidsavdrag">54 −5:00</span></td></tr><tr>
       <td class="num">6</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="2107186" title="Klicka för att ändra namnet">Rickard Andersson</td>
+      <td class="name" data-siid="2107186">Rickard Andersson</td>
       <td class="muted">2107186</td>
       <td class="num">1:22:17</td>
       <td class="num">−30:00</td>
@@ -232,7 +239,7 @@
       <td class="num total">52:17</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:31:33 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:51:25 – Upplåst – tidsavdrag">41 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:51:27 – Upplåst – tidsavdrag">34 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:51:39 – Upplåst – tidsavdrag">57 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:02:21 – Upplåst – tidsavdrag">75 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:06:01 – Upplåst – tidsavdrag">73 −5:00</span><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="11:11:57 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:15:19 – Upplåst – tidsavdrag">48 −5:00</span></td></tr><tr>
       <td class="num">7</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1771212" title="Klicka för att ändra namnet">Lina Matthews</td>
+      <td class="name" data-siid="1771212">Lina Matthews</td>
       <td class="muted">1771212</td>
       <td class="num">1:08:04</td>
       <td class="num">−15:00</td>
@@ -241,7 +248,7 @@
       <td class="num total">53:04</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:20:57 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:31:04 – Upplåst – tidsavdrag">74 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:57:29 – Upplåst – tidsavdrag">34 −5:00</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:06:49 – Upplåst – tidsavdrag">57 −5:00</span></td></tr><tr>
       <td class="num">8</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="2115473" title="Klicka för att ändra namnet">Carina Ronge</td>
+      <td class="name" data-siid="2115473">Carina Ronge</td>
       <td class="muted">2115473</td>
       <td class="num">1:14:42</td>
       <td class="num">−20:00</td>
@@ -250,7 +257,7 @@
       <td class="num total">54:42</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:33:10 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:01:34 – Upplåst – tidsavdrag">65 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:01:36 – Upplåst – tidsavdrag">61 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:01:38 – Upplåst – tidsavdrag">52 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:08:21 – Upplåst – tidsavdrag">42 −5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="11:14:13 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span></td></tr><tr>
       <td class="num">9</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8511992" title="Klicka för att ändra namnet">Fanny Bergman</td>
+      <td class="name" data-siid="8511992">Fanny Bergman</td>
       <td class="muted">8511992</td>
       <td class="num">1:19:08</td>
       <td class="num">−20:00</td>
@@ -259,7 +266,7 @@
       <td class="num total">59:08</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:21:57 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:26:17 – Upplåst – tidsavdrag">115 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:07:53 – Upplåst – tidsavdrag">64 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:13:55 – Upplåst – tidsavdrag">55 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:18:46 – Upplåst – tidsavdrag">39 −5:00</span></td></tr><tr>
       <td class="num">10</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8400724" title="Klicka för att ändra namnet">Henrik Trofast</td>
+      <td class="name" data-siid="8400724">Henrik Trofast</td>
       <td class="muted">8400724</td>
       <td class="num">1:26:24</td>
       <td class="num">−25:00</td>
@@ -268,7 +275,7 @@
       <td class="num total">1:01:24</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:21:30 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:48:02 – Upplåst – tidsavdrag">61 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:00:58 – Upplåst – tidsavdrag">52 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:05:58 – Upplåst – tidsavdrag">131 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:15:30 – Upplåst – tidsavdrag">71 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:15:36 – Upplåst – tidsavdrag">65 −5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="11:21:30 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span></td></tr><tr>
       <td class="num">11</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8001562" title="Klicka för att ändra namnet">Johanna Bylund</td>
+      <td class="name" data-siid="8001562">Johanna Bylund</td>
       <td class="muted">8001562</td>
       <td class="num">1:22:14</td>
       <td class="num">−20:00</td>
@@ -277,7 +284,7 @@
       <td class="num total">1:02:14</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:33:34 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:09:58 – Upplåst – tidsavdrag">61 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:13:57 – Upplåst – tidsavdrag">71 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:19:35 – Upplåst – tidsavdrag">42 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="11:20:05 – Upplåst – tidsavdrag">131 −5:00</span><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="11:20:32 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span></td></tr><tr>
       <td class="num">12</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8000660" title="Klicka för att ändra namnet">Piero Sannicolò</td>
+      <td class="name" data-siid="8000660">Piero Sannicolò</td>
       <td class="muted">8000660</td>
       <td class="num">1:22:20</td>
       <td class="num">−20:00</td>
@@ -286,7 +293,7 @@
       <td class="num total">1:02:20</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:55:05 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:00:38 – Upplåst – tidsavdrag">55 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:00:46 – Upplåst – tidsavdrag">63 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:11:08 – Upplåst – tidsavdrag">115 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:18:23 – Upplåst – tidsavdrag">39 −5:00</span></td></tr><tr>
       <td class="num">13</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="1980033" title="Klicka för att ändra namnet">Johan Ställberg</td>
+      <td class="name" data-siid="1980033">Johan Ställberg</td>
       <td class="muted">1980033</td>
       <td class="num">1:23:49</td>
       <td class="num">−25:00</td>
@@ -295,7 +302,7 @@
       <td class="num total">1:03:49</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:24:50 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:37:32 – Upplåst – tidsavdrag">115 −5:00</span><span class="chip penalty" style="--c:#ff9900;--on:#111" title="10:41:06 – Låst – tidstillägg, alla kontroller låses">✘ 131 +5:00</span><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:45:44 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:52:36 – Upplåst – tidsavdrag">55 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:05:45 – Upplåst – tidsavdrag">64 −5:00</span><span class="chip neutral" style="--c:#4a86e8;--on:#111" title="11:12:30 – Redan tagen – inget avdrag">115</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:17:03 – Upplåst – tidsavdrag">39 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:19:20 – Upplåst – tidsavdrag">63 −5:00</span></td></tr><tr>
       <td class="num">14</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8004796" title="Klicka för att ändra namnet">Björn Normark</td>
+      <td class="name" data-siid="8004796">Björn Normark</td>
       <td class="muted">8004796</td>
       <td class="num">1:21:04</td>
       <td class="num">−20:00</td>
@@ -304,7 +311,7 @@
       <td class="num total">1:06:04</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:44:35 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:44:46 – Upplåst – tidsavdrag">59 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="10:44:56 – Upplåst – tidsavdrag">115 −5:00</span><span class="chip penalty" style="--c:#00ff00;--on:#111" title="10:59:22 – Låst – tidstillägg, alla kontroller låses">✘ 41 +5:00</span><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="11:04:24 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip neutral" style="--c:#4a86e8;--on:#111" title="11:11:11 – Redan tagen – inget avdrag">59</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:16:24 – Upplåst – tidsavdrag">39 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:20:43 – Upplåst – tidsavdrag">63 −5:00</span></td></tr><tr>
       <td class="num">15</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8101104" title="Klicka för att ändra namnet">Aston Normark</td>
+      <td class="name" data-siid="8101104">Aston Normark</td>
       <td class="muted">8101104</td>
       <td class="num">1:23:30</td>
       <td class="num">−15:00</td>
@@ -313,7 +320,7 @@
       <td class="num total">1:08:30</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:19:08 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:33:44 – Upplåst – tidsavdrag">131 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:47:57 – Upplåst – tidsavdrag">52 −5:00</span><span class="chip deduction" style="--c:#ff9900;--on:#111" title="10:53:35 – Upplåst – tidsavdrag">61 −5:00</span></td></tr><tr>
       <td class="num">16</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="700123" title="Klicka för att ändra namnet">Tina Junegard</td>
+      <td class="name" data-siid="700123">Tina Junegard</td>
       <td class="muted">700123</td>
       <td class="num">1:14:13</td>
       <td class="num">−5:00</td>
@@ -322,7 +329,7 @@
       <td class="num total">1:09:13</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:45:51 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:10:13 – Upplåst – tidsavdrag">55 −5:00</span></td></tr><tr>
       <td class="num">17</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="253657" title="Klicka för att ändra namnet">Erik Berggren</td>
+      <td class="name" data-siid="253657">Erik Berggren</td>
       <td class="muted">253657</td>
       <td class="num">1:19:20</td>
       <td class="num">−10:00</td>
@@ -331,7 +338,7 @@
       <td class="num total">1:09:20</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="11:09:45 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:18:04 – Upplåst – tidsavdrag">132 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:18:21 – Upplåst – tidsavdrag">53 −5:00</span></td></tr><tr>
       <td class="num">18</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="7000522" title="Klicka för att ändra namnet">Maria Bratt</td>
+      <td class="name" data-siid="7000522">Maria Bratt</td>
       <td class="muted">7000522</td>
       <td class="num">1:22:39</td>
       <td class="num">−10:00</td>
@@ -340,7 +347,7 @@
       <td class="num total">1:12:39</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="10:55:55 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:06:13 – Upplåst – tidsavdrag">63 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:20:57 – Upplåst – tidsavdrag">55 −5:00</span></td></tr><tr>
       <td class="num">19</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8210865" title="Klicka för att ändra namnet">Lena Sundqvist</td>
+      <td class="name" data-siid="8210865">Lena Sundqvist</td>
       <td class="muted">8210865</td>
       <td class="num">1:17:55</td>
       <td class="num">−10:00</td>
@@ -349,7 +356,7 @@
       <td class="num total">1:12:55</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="10:35:41 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:43:16 – Upplåst – tidsavdrag">53 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:56:32 – Upplåst – tidsavdrag">132 −5:00</span><span class="chip penalty" style="--c:#ff9900;--on:#111" title="11:17:11 – Låst – tidstillägg, alla kontroller låses">✘ 71 +5:00</span></td></tr><tr>
       <td class="num">20</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8110058" title="Klicka för att ändra namnet">Ida Andersson</td>
+      <td class="name" data-siid="8110058">Ida Andersson</td>
       <td class="muted">8110058</td>
       <td class="num">1:21:59</td>
       <td class="num">−5:00</td>
@@ -358,7 +365,7 @@
       <td class="num total">1:16:59</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="10:38:47 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:53:43 – Upplåst – tidsavdrag">62 −5:00</span></td></tr><tr>
       <td class="num">21</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="2057281" title="Klicka för att ändra namnet">Elisabeth Stålhammar</td>
+      <td class="name" data-siid="2057281">Elisabeth Stålhammar</td>
       <td class="muted">2057281</td>
       <td class="num">1:17:45</td>
       <td class="num">−5:00</td>
@@ -367,7 +374,7 @@
       <td class="num total">1:17:45</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="10:37:45 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="10:48:13 – Upplåst – tidsavdrag">60 −5:00</span><span class="chip penalty" style="--c:#ff9900;--on:#111" title="11:02:36 – Låst – tidstillägg, alla kontroller låses">✘ 52 +5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="11:10:57 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span></td></tr><tr>
       <td class="num">22</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="830330" title="Klicka för att ändra namnet">Sofia Lönnkvist</td>
+      <td class="name" data-siid="830330">Sofia Lönnkvist</td>
       <td class="muted">830330</td>
       <td class="num">1:24:50</td>
       <td class="num">−15:00</td>
@@ -376,7 +383,7 @@
       <td class="num total">1:19:50</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:27:03 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:57:14 – Upplåst – tidsavdrag">34 −5:00</span><span class="chip penalty" style="--c:#ffff00;--on:#111" title="11:02:08 – Låst – tidstillägg, alla kontroller låses">✘ 53 +5:00</span><span class="chip unlock key" style="--c:#ff0000;--on:#111" title="11:06:55 – Låser upp 35, 54, 56, 60, 72, 116"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>110</span><span class="chip deduction" style="--c:#ff0000;--on:#111" title="11:08:52 – Upplåst – tidsavdrag">60 −5:00</span><span class="chip penalty" style="--c:#ff9900;--on:#111" title="11:13:48 – Låst – tidstillägg, alla kontroller låses">✘ 131 +5:00</span><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="11:17:10 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:22:23 – Upplåst – tidsavdrag">58 −5:00</span></td></tr><tr>
       <td class="num">23</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8062774" title="Klicka för att ändra namnet">Aron Höglund</td>
+      <td class="name" data-siid="8062774">Aron Höglund</td>
       <td class="muted">8062774</td>
       <td class="num">1:23:03</td>
       <td class="num">−10:00</td>
@@ -385,7 +392,7 @@
       <td class="num total">1:23:03</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="10:25:03 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="10:35:16 – Upplåst – tidsavdrag">70 −5:00</span><span class="chip penalty" style="--c:#4a86e8;--on:#111" title="10:39:57 – Låst – tidstillägg, alla kontroller låses">✘ 63 +5:00</span><span class="chip unlock key" style="--c:#ff9900;--on:#111" title="10:44:26 – Låser upp 42, 52, 61, 65, 71, 131"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>114</span><span class="chip penalty" style="--c:#ff0000;--on:#111" title="11:11:46 – Låst – tidstillägg, alla kontroller låses">✘ 116 +5:00</span><span class="chip unlock key" style="--c:#00ff00;--on:#111" title="11:21:47 – Låser upp 34, 41, 57, 70, 73, 74, 75"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>111</span><span class="chip deduction" style="--c:#00ff00;--on:#111" title="11:22:35 – Upplåst – tidsavdrag">34 −5:00</span></td></tr><tr>
       <td class="num">24</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="8080006" title="Klicka för att ändra namnet">Madara Brice</td>
+      <td class="name" data-siid="8080006">Madara Brice</td>
       <td class="muted">8080006</td>
       <td class="num">1:45:49</td>
       <td class="num">−45:00</td>
@@ -394,7 +401,7 @@
       <td class="num total">2:19:54</td>
     </tr><tr class="punches"><td></td><td colspan="7"><span class="chip unlock key" style="--c:#ffff00;--on:#111" title="10:27:45 – Låser upp 48, 53, 58, 62, 67, 132"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>112</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:44:50 – Upplåst – tidsavdrag">62 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:54:40 – Upplåst – tidsavdrag">58 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="10:58:03 – Upplåst – tidsavdrag">132 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:09:55 – Upplåst – tidsavdrag">48 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:27:55 – Upplåst – tidsavdrag">67 −5:00</span><span class="chip deduction" style="--c:#ffff00;--on:#111" title="11:35:58 – Upplåst – tidsavdrag">53 −5:00</span><span class="chip unlock key" style="--c:#4a86e8;--on:#111" title="11:41:25 – Låser upp 39, 55, 59, 63, 64, 115"><svg class="lock" viewBox="0 0 12 14" width="10" height="12" aria-hidden="true"><path d="M3 6.5V3.8a3 3 0 0 1 6 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><rect x="1" y="6.5" width="10" height="7" rx="1.5" fill="currentColor"/></svg>113</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:45:16 – Upplåst – tidsavdrag">59 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:45:19 – Upplåst – tidsavdrag">63 −5:00</span><span class="chip deduction" style="--c:#4a86e8;--on:#111" title="11:45:21 – Upplåst – tidsavdrag">64 −5:00</span></td></tr><tr>
       <td class="num">25</td>
-      <td class="name" contenteditable="true" spellcheck="false" data-siid="960799" title="Klicka för att ändra namnet">Harald Larsson</td>
+      <td class="name" data-siid="960799">Harald Larsson</td>
       <td class="muted">960799</td>
       <td class="num">1:44:54</td>
       <td class="num">−20:00</td>
@@ -412,7 +419,7 @@
       <span class="chip penalty">✘ 32 +5:00</span> låst – tillägg
       <span class="chip neutral">33</span> inget händer</p>
   </div>
-  <footer>Genererad 2026-12-06 21:41:05</footer>
+  <footer>Genererad 2026-12-06 21:52:31</footer>
 </div>
 <script>
 (function () {
@@ -490,5 +497,6 @@
   });
 })();
 </script>
+
 </body>
 </html>
