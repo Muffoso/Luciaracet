@@ -46,6 +46,14 @@
   iframe { width: 100%; height: 70vh; border: 1px solid var(--border); border-radius: 8px; background: #fff; }
   .files-note { margin: 14px 0 0; font-size: 13px; color: var(--muted); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
   .files-note button { padding: 4px 12px; font-size: 13px; }
+  h3.sub { margin: 20px 0 4px; font-size: 15px; }
+  .hint { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
+  table.class-times { border-collapse: collapse; }
+  table.class-times th { text-align: left; font-size: 13px; font-weight: 600; padding: 4px 8px 4px 0; }
+  table.class-times td { padding: 3px 8px 3px 0; }
+  table.class-times td:first-child { font-weight: 600; padding-right: 16px; white-space: nowrap; }
+  table.class-times input { width: 110px; font: inherit; padding: 4px 6px; border: 1px solid var(--border);
+    border-radius: 6px; background: var(--field); color: var(--text); }
   label.publish { margin: 8px 0 12px; font-size: 13px; }
   .hidden { display: none; }
 </style>
@@ -95,8 +103,12 @@
       <label>Datum
         <input type="text" id="date" data-setting placeholder="ÅÅÅÅ-MM-DD">
       </label>
+      <label>Adress till resultatlistan
+        <small>Visas som QR-kod på resultatsidan. Lämna tomt för ingen QR-kod</small>
+        <input type="url" id="resultUrl" data-setting value="https://muffoso.github.io/Luciaracet/">
+      </label>
       <label>Starttid
-        <small>Klockslag, t.ex. 10:00:00</small>
+        <small>Klockslag, t.ex. 10:00:00. Standard för alla klasser</small>
         <input type="text" id="startTime" data-setting value="10:00:00">
       </label>
       <label>Min tid
@@ -128,6 +140,12 @@
         <input type="number" id="lockedFixed" data-setting value="5" min="0" step="any">
       </label>
     </div>
+    <h3 class="sub">Starttid, min/max tid och tidstillägg per klass</h3>
+    <p class="hint">Lämna ett fält tomt för att använda standardvärdet ovan. Klasserna hämtas från namnfilen.</p>
+    <table class="class-times" id="classTimes">
+      <thead><tr><th>Klass</th><th>Starttid</th><th>Min tid</th><th>Max tid</th><th>Tidstilläggsfaktor</th></tr></thead>
+      <tbody><tr><td colspan="5" class="hint">Välj en namnfil för att se klasserna.</td></tr></tbody>
+    </table>
     <div class="grid" style="margin-top:16px">
       <label class="check"><input type="checkbox" id="showPunches" data-setting checked> Visa stämplingar per deltagare</label>
       <label class="check"><input type="checkbox" id="showDnf" data-setting checked> Visa deltagare utan målstämpling</label>
@@ -409,10 +427,9 @@ function computeUnlockAndCollect(punches, defs, opt) {
     penalty += v;
     ev.delta += v;
     ev.kind = 'penalty';
-    ev.notes.push(known ? 'Låst – tidstillägg, alla kontroller låses'
-                        : 'Okänd kodsiffra – tidstillägg, alla kontroller låses');
-    active = null;
-    unlocked = new Map();
+    // Fel färg ger bara tillägg – den upplåsta färgen är kvar, så rätt färg ger fortfarande avdrag.
+    ev.notes.push(known ? 'Låst – tidstillägg (upplåst färg är kvar)'
+                        : 'Okänd kodsiffra – tidstillägg (upplåst färg är kvar)');
   }
   return { deduction, penalty, events };
 }
@@ -440,16 +457,28 @@ function computeResults(data, settings) {
     const g = game.compute(card.punches, r.def, settings);
     Object.assign(r, g);
     if (r.finished) {
-      let run = card.finish - settings.start;
+      const t = timingFor(settings, classOf(r));
+      let run = card.finish - t.start;
       if (run < 0) run += 24 * 3600; // målgång efter midnatt
       r.run = run;
-      const outside = run < settings.min ? settings.min - run : run > settings.max ? run - settings.max : 0;
-      r.windowPenalty = outside * settings.windowFactor;
+      const outside = run < t.min ? t.min - run : run > t.max ? run - t.max : 0;
+      r.windowPenalty = outside * t.windowFactor;
       r.total = run + r.windowPenalty + g.penalty - g.deduction;
     }
     results.push(r);
   }
   return results;
+}
+
+// Start, min/max tid och tilläggsfaktor för en klass (klassens egna eller standardvärdena).
+function timingFor(settings, cls) {
+  return (settings.classTimes && settings.classTimes[cls])
+    || { start: settings.start, min: settings.min, max: settings.max, windowFactor: settings.windowFactor };
+}
+
+function timingText(t) {
+  return `Start ${formatClock(t.start)} · Min/max tid ${formatDuration(t.min)}–${formatDuration(t.max)}`
+    + ` · ${t.windowFactor} s tillägg per sekund utanför min/max tid`;
 }
 
 function classOf(r) {
@@ -497,6 +526,147 @@ function collectWarnings(data) {
 }
 
 // ---------- Generering av resultatsida ----------
+
+// ---- QR-kod utan externa beroenden (byte-läge, felkorrigering M). Efter Project Nayukis QR-kodgenerator (MIT). ----
+const qrCode = (() => {
+  const ECC_PER_BLOCK = [-1, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26, 30, 22, 22, 24, 24, 28, 28, 26, 26, 26, 26, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28, 28];
+  const NUM_BLOCKS = [-1, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5, 5, 8, 9, 9, 10, 10, 11, 13, 14, 16, 17, 17, 18, 20, 21, 23, 25, 26, 28, 29, 31, 33, 35, 37, 38, 40, 43, 45, 47, 49];
+  const bit = (x, i) => ((x >>> i) & 1) !== 0;
+  const rawModules = v => {
+    let r = (16 * v + 128) * v + 64;
+    if (v >= 2) { const n = Math.floor(v / 7) + 2; r -= (25 * n - 10) * n - 55; if (v >= 7) r -= 36; }
+    return r;
+  };
+  const dataCodewords = v => Math.floor(rawModules(v) / 8) - ECC_PER_BLOCK[v] * NUM_BLOCKS[v];
+  const gfMul = (x, y) => { let z = 0; for (let i = 7; i >= 0; i--) { z = (z << 1) ^ ((z >>> 7) * 0x11D); z ^= ((y >>> i) & 1) * x; } return z; };
+  const rsDivisor = deg => {
+    const r = new Array(deg).fill(0); r[deg - 1] = 1; let root = 1;
+    for (let i = 0; i < deg; i++) {
+      for (let j = 0; j < r.length; j++) { r[j] = gfMul(r[j], root); if (j + 1 < r.length) r[j] ^= r[j + 1]; }
+      root = gfMul(root, 0x02);
+    }
+    return r;
+  };
+  const rsRemainder = (data, div) => {
+    const r = div.map(() => 0);
+    for (const b of data) { const f = b ^ r.shift(); r.push(0); div.forEach((c, i) => { r[i] ^= gfMul(c, f); }); }
+    return r;
+  };
+
+  return function (text) {
+    const bytes = [...new TextEncoder().encode(text)];
+    let ver = 1;
+    for (; ver <= 40; ver++) if (4 + (ver < 10 ? 8 : 16) + bytes.length * 8 <= dataCodewords(ver) * 8) break;
+    if (ver > 40) throw new Error('För lång text för QR-kod');
+    // Databitar: läge, längd, data, avslut, utfyllnad
+    const bits = [];
+    const put = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); };
+    put(4, 4); put(bytes.length, ver < 10 ? 8 : 16); bytes.forEach(b => put(b, 8));
+    const cap = dataCodewords(ver) * 8;
+    put(0, Math.min(4, cap - bits.length)); put(0, (8 - bits.length % 8) % 8);
+    for (let pad = 0xEC; bits.length < cap; pad ^= 0xEC ^ 0x11) put(pad, 8);
+    const data = [];
+    for (let i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+    // Felkorrigering och sammanflätning av block
+    const nb = NUM_BLOCKS[ver], eccLen = ECC_PER_BLOCK[ver], raw = Math.floor(rawModules(ver) / 8);
+    const numShort = nb - raw % nb, shortLen = Math.floor(raw / nb), div = rsDivisor(eccLen);
+    const blocks = [];
+    for (let i = 0, k = 0; i < nb; i++) {
+      const d = data.slice(k, k + shortLen - eccLen + (i < numShort ? 0 : 1)); k += d.length;
+      const ecc = rsRemainder(d, div); if (i < numShort) d.push(0); blocks.push(d.concat(ecc));
+    }
+    const words = [];
+    for (let i = 0; i < blocks[0].length; i++) blocks.forEach((b, j) => { if (i !== shortLen - eccLen || j >= numShort) words.push(b[i]); });
+
+    const size = ver * 4 + 17;
+    const mods = Array.from({ length: size }, () => new Array(size).fill(false));
+    const isFn = Array.from({ length: size }, () => new Array(size).fill(false));
+    const setFn = (x, y, dark) => { mods[y][x] = dark; isFn[y][x] = true; };
+    for (let i = 0; i < size; i++) { setFn(6, i, i % 2 === 0); setFn(i, 6, i % 2 === 0); }
+    for (const [cx, cy] of [[3, 3], [size - 4, 3], [3, size - 4]]) {
+      for (let dy = -4; dy <= 4; dy++) for (let dx = -4; dx <= 4; dx++) {
+        const d = Math.max(Math.abs(dx), Math.abs(dy)), x = cx + dx, y = cy + dy;
+        if (x >= 0 && x < size && y >= 0 && y < size) setFn(x, y, d !== 2 && d !== 4);
+      }
+    }
+    if (ver > 1) {
+      const n = Math.floor(ver / 7) + 2, step = ver === 32 ? 26 : Math.ceil((ver * 4 + 4) / (n * 2 - 2)) * 2;
+      const pos = [6];
+      for (let p = size - 7; pos.length < n; p -= step) pos.splice(1, 0, p);
+      for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+        if ((i === 0 && j === 0) || (i === 0 && j === n - 1) || (i === n - 1 && j === 0)) continue;
+        for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) setFn(pos[i] + dx, pos[j] + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
+      }
+    }
+    const drawFormat = mask => {
+      const d = (0 << 3) | mask; // felkorrigering M = 00
+      let rem = d; for (let i = 0; i < 10; i++) rem = (rem << 1) ^ ((rem >>> 9) * 0x537);
+      const b = ((d << 10) | rem) ^ 0x5412;
+      for (let i = 0; i <= 5; i++) setFn(8, i, bit(b, i));
+      setFn(8, 7, bit(b, 6)); setFn(8, 8, bit(b, 7)); setFn(7, 8, bit(b, 8));
+      for (let i = 9; i < 15; i++) setFn(14 - i, 8, bit(b, i));
+      for (let i = 0; i < 8; i++) setFn(size - 1 - i, 8, bit(b, i));
+      for (let i = 8; i < 15; i++) setFn(8, size - 15 + i, bit(b, i));
+      setFn(8, size - 8, true);
+    };
+    drawFormat(0);
+    if (ver >= 7) {
+      let rem = ver; for (let i = 0; i < 12; i++) rem = (rem << 1) ^ ((rem >>> 11) * 0x1F25);
+      const b = (ver << 12) | rem;
+      for (let i = 0; i < 18; i++) { const a = size - 11 + i % 3, c = Math.floor(i / 3); setFn(a, c, bit(b, i)); setFn(c, a, bit(b, i)); }
+    }
+    for (let right = size - 1, i = 0; right >= 1; right -= 2) {
+      if (right === 6) right = 5;
+      for (let v = 0; v < size; v++) for (let j = 0; j < 2; j++) {
+        const x = right - j, y = ((right + 1) & 2) === 0 ? size - 1 - v : v;
+        if (!isFn[y][x] && i < words.length * 8) { mods[y][x] = bit(words[i >>> 3], 7 - (i & 7)); i++; }
+      }
+    }
+    const MASKS = [
+      (x, y) => (x + y) % 2 === 0, (x, y) => y % 2 === 0, x => x % 3 === 0, (x, y) => (x + y) % 3 === 0,
+      (x, y) => (Math.floor(x / 3) + Math.floor(y / 2)) % 2 === 0, (x, y) => x * y % 2 + x * y % 3 === 0,
+      (x, y) => (x * y % 2 + x * y % 3) % 2 === 0, (x, y) => ((x + y) % 2 + x * y % 3) % 2 === 0];
+    const applyMask = m => { for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) if (!isFn[y][x] && MASKS[m](x, y)) mods[y][x] = !mods[y][x]; };
+    const penalty = () => {
+      let p = 0, dark = 0;
+      const lines = [];
+      for (let i = 0; i < size; i++) { lines.push(mods[i]); lines.push(mods.map(r => r[i])); }
+      const F = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0], R = [...F].reverse();
+      for (const l of lines) {
+        for (let i = 0, run = 1; i < size; i++) {
+          if (i > 0 && l[i] === l[i - 1]) run++; else run = 1;
+          if (run === 5) p += 3; else if (run > 5) p++;
+        }
+        for (let i = 0; i + 11 <= size; i++) {
+          if (F.every((f, k) => +l[i + k] === f) || R.every((f, k) => +l[i + k] === f)) p += 40;
+        }
+      }
+      for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
+        if (mods[y][x]) dark++;
+        if (x < size - 1 && y < size - 1) { const c = mods[y][x]; if (c === mods[y][x + 1] && c === mods[y + 1][x] && c === mods[y + 1][x + 1]) p += 3; }
+      }
+      const total = size * size;
+      return p + (Math.ceil(Math.abs(dark * 20 - total * 10) / total) - 1) * 10;
+    };
+    let best = 0, bestP = Infinity;
+    for (let m = 0; m < 8; m++) {
+      applyMask(m); drawFormat(m);
+      const p = penalty(); if (p < bestP) { best = m; bestP = p; }
+      applyMask(m); // XOR igen = tillbaka
+    }
+    applyMask(best); drawFormat(best);
+    return mods;
+  };
+})();
+
+// QR-koden som SVG, med 4 modulers tyst zon
+function qrSvg(text) {
+  const mods = qrCode(text), n = mods.length + 8;
+  let d = '';
+  mods.forEach((row, y) => row.forEach((on, x) => { if (on) d += `M${x + 4},${y + 4}h1v1h-1z`; }));
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR-kod">` +
+    `<rect width="${n}" height="${n}" fill="#fff"/><path d="${d}" fill="#000"/></svg>`;
+}
 
 function esc(s) {
   return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -547,6 +717,10 @@ function buildResultHtml(results, settings, defs) {
       <td class="num total">${r.finished ? formatDuration(r.total) : ''}</td>
     </tr>${punchRow(r)}`;
 
+  // Har alla klasser samma tider visas de en gång i sidhuvudet, annars under varje klassrubrik.
+  const timingTexts = new Set(keys.map(k => timingText(timingFor(settings, k))));
+  const sameTiming = timingTexts.size <= 1;
+
   const tables = keys.map(k => {
     const { finished, dnf } = rank(groups.get(k));
     const list = settings.showDnf ? finished.concat(dnf) : finished;
@@ -554,7 +728,7 @@ function buildResultHtml(results, settings, defs) {
     return `<section>
     <table>
       <thead>
-        <tr class="cls"><th colspan="${cols}"><h2>${esc(k)}</h2></th></tr>
+        <tr class="cls"><th colspan="${cols}"><h2>${esc(k)}</h2>${sameTiming ? '' : `<div class="cls-meta">${esc(timingText(timingFor(settings, k)))}</div>`}</th></tr>
         <tr class="cols"><th class="num">Plac</th><th>Namn</th><th>SI-nr</th><th class="num">Löptid</th>
         <th class="num">Avdrag</th><th class="num">Tillägg</th><th class="num">Tillägg max/min tid</th><th class="num">Totaltid</th></tr>
       </thead>
@@ -611,9 +785,17 @@ function buildResultHtml(results, settings, defs) {
   header.top { position: sticky; top: 0; z-index: 3; background: var(--bg); padding: 16px 0 8px;
     display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
   header.top .meta:last-child { margin-bottom: 0; }
+  header.top .titles { flex: 1 1 auto; }
+  /* QR-kod till den publicerade resultatlistan, alltid svart på vitt så att den går att läsa */
+  .qr { flex: none; display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 12px;
+    text-decoration: none; text-align: right; }
+  .qr span { max-width: 80px; }
+  .qr svg { width: 96px; height: 96px; display: block; border-radius: 4px; }
+  @media (max-width: 600px) { .qr { display: none; } }
   h1 .date { margin-left: .5em; }
   thead { position: sticky; top: var(--top-h); z-index: 2; box-shadow: 0 2px 0 var(--border); }
   thead tr.cls th { background: var(--bg); padding: 8px 8px 6px; border-bottom: none; }
+  thead tr.cls .cls-meta { font-weight: 400; color: var(--muted); font-size: 13px; margin-top: 2px; white-space: normal; }
   /* Redigerbara namn */
   td.name { cursor: text; border-radius: 3px; }
   td.name:hover { box-shadow: inset 0 -1px 0 var(--muted); }
@@ -629,7 +811,9 @@ function buildResultHtml(results, settings, defs) {
   .tools .speed { min-width: 62px; text-align: center; color: var(--muted); font-variant-numeric: tabular-nums; }
   .num { text-align: right; font-variant-numeric: tabular-nums; }
   /* Ljusgrå kolumnlinjer i rubrikraden och deltagarraderna (inte i stämplingsraden) */
-  tr.cols th + th, tbody tr:not(.punches) td + td { border-left: 1px solid var(--colline); }
+  tbody tr:not(.punches) td + td { border-left: 1px solid var(--colline); }
+  /* I rubrikraden ritas linjen inuti cellen, annars syns raderna under genom den när rubriken ligger kvar överst */
+  tr.cols th + th { box-shadow: inset 1px 0 0 var(--colline); }
   .total { font-weight: 700; }
   .muted { color: var(--muted); }
   tr.punches td { border-bottom: 1px solid var(--border); padding-top: 0; white-space: normal; }
@@ -665,8 +849,7 @@ function buildResultHtml(results, settings, defs) {
   <header class="top">
     <div class="titles">
     <h1>${esc(settings.title || 'Resultat')}${settings.date ? `<span class="date">${esc(settings.date)}</span>` : ''}</h1>
-    <p class="meta">Start ${esc(formatClock(settings.start))} · Min/max tid ${esc(formatDuration(settings.min))}–${esc(formatDuration(settings.max))}
-      · ${esc(String(settings.windowFactor))} s tillägg per sekund utanför min/max tid</p>
+    ${sameTiming ? `<p class="meta">${esc([...timingTexts][0] || timingText(timingFor(settings, '')))}</p>` : ''}
       <p class="meta updated">Senast uppdaterad <strong>${esc(generated)}</strong></p>
     </div>
     <div class="tools" role="toolbar" aria-label="Autoscroll">
@@ -675,6 +858,8 @@ function buildResultHtml(results, settings, defs) {
       <span class="speed" id="asSpeed"></span>
       <button type="button" id="asFaster" title="Snabbare" aria-label="Snabbare">+</button>
     </div>
+    ${settings.resultUrl ? `<a class="qr" href="${esc(settings.resultUrl)}" title="${esc(settings.resultUrl)}">
+      <span>Följ resultatet i mobilen</span>${qrSvg(settings.resultUrl)}</a>` : ''}
   </header>
   ${tables}
   <div class="legend">
@@ -938,6 +1123,7 @@ function readSettings() {
     classFilter: v('classFilter'),
     title: v('title').trim(),
     date: v('date').trim(),
+    resultUrl: v('resultUrl').trim(),
     start: parseClock(v('startTime')),
     min: parseDuration(v('minTime')),
     max: parseDuration(v('maxTime')),
@@ -955,6 +1141,11 @@ function readSettings() {
   if (s.min != null && s.max != null && s.min > s.max) errors.push('Min tid får inte vara större än max tid.');
   if (s.windowFactor == null || s.windowFactor < 0) errors.push('Tidstilläggsfaktorn måste vara ett tal ≥ 0.');
   if (s.lockedFixed == null || s.lockedFixed < 0) errors.push('Fast tillägg för låst kontroll måste vara ett tal ≥ 0.');
+  // Tider per klass (klassnamn -> { start, min, max, windowFactor }).
+  s.classTimes = {};
+  document.querySelectorAll('#classTimes tbody tr[data-class]').forEach(tr => {
+    s.classTimes[tr.dataset.class] = classTiming(s, tr.dataset.class, errors);
+  });
   return { s, errors };
 }
 
@@ -1073,6 +1264,68 @@ function showSaved(text, cls) {
 }
 
 // Klasser hämtas från namnfilen. SI-nummer utan namn hamnar i "Utan klass".
+// ---------- Tider per klass ----------
+// Sparas som råtext per klass: { "Vuxen/HD14+": { start: "10:30:00", min: "", max: "", factor: "" } }.
+// Tomt fält = standardvärdet i fälten ovanför.
+const CLASS_TIMES_KEY = 'luciaracet.classTimes';
+const CLASS_TIME_FIELDS = [
+  ['start', 'startTime'], ['min', 'minTime'], ['max', 'maxTime'], ['factor', 'windowFactor'],
+];
+
+function loadClassTimes() {
+  try { return JSON.parse(localStorage.getItem(CLASS_TIMES_KEY)) || {}; } catch (e) { return {}; }
+}
+
+function saveClassTimes() {
+  const all = loadClassTimes(); // behåll värden för klasser som inte visas just nu
+  document.querySelectorAll('#classTimes tbody tr[data-class]').forEach(tr => {
+    const v = {};
+    tr.querySelectorAll('input').forEach(inp => { if (inp.value.trim()) v[inp.dataset.field] = inp.value.trim(); });
+    if (Object.keys(v).length) all[tr.dataset.class] = v; else delete all[tr.dataset.class];
+  });
+  try { localStorage.setItem(CLASS_TIMES_KEY, JSON.stringify(all)); } catch (e) { /* lagring ej tillgänglig */ }
+}
+
+// Platshållaren i varje fält visar standardvärdet som gäller om fältet lämnas tomt.
+function updateClassTimePlaceholders() {
+  document.querySelectorAll('#classTimes input').forEach(inp => {
+    const def = CLASS_TIME_FIELDS.find(([f]) => f === inp.dataset.field)[1];
+    inp.placeholder = document.getElementById(def).value;
+  });
+}
+
+function renderClassTimes(classes) {
+  const body = document.querySelector('#classTimes tbody');
+  if (!classes.length) {
+    body.innerHTML = '<tr><td colspan="5" class="hint">Välj en namnfil för att se klasserna.</td></tr>';
+    return;
+  }
+  const saved = loadClassTimes();
+  body.innerHTML = classes.map(c => `<tr data-class="${esc(c)}"><td>${esc(c)}</td>${CLASS_TIME_FIELDS.map(([f]) =>
+    `<td><input type="text" data-field="${f}" value="${esc((saved[c] && saved[c][f]) || '')}" aria-label="${esc(c)} ${f}"></td>`).join('')}</tr>`).join('');
+  body.querySelectorAll('input').forEach(inp => inp.addEventListener('change', saveClassTimes));
+  updateClassTimePlaceholders();
+}
+
+// Tiderna för en klass: klassens egna värden, annars standardvärdena. Fel läggs i errors.
+function classTiming(s, cls, errors) {
+  const own = loadClassTimes()[cls] || {};
+  const pick = (f, parse, fallback) => {
+    if (!own[f]) return fallback;
+    const v = parse(own[f]);
+    if (v == null) errors.push(`${cls}: ogiltigt värde "${own[f]}" för ${{ start: 'starttid', min: 'min tid', max: 'max tid', factor: 'tidstilläggsfaktor' }[f]}.`);
+    return v == null ? fallback : v;
+  };
+  const t = {
+    start: pick('start', parseClock, s.start),
+    min: pick('min', parseDuration, s.min),
+    max: pick('max', parseDuration, s.max),
+    windowFactor: pick('factor', v => { const n = parseNumber(v); return n != null && n >= 0 ? n : null; }, s.windowFactor),
+  };
+  if (t.min != null && t.max != null && t.min > t.max) errors.push(`${cls}: min tid får inte vara större än max tid.`);
+  return t;
+}
+
 function updateClassOptions() {
   const sel = document.getElementById('classFilter');
   const current = sel.value;
@@ -1080,8 +1333,10 @@ function updateClassOptions() {
   const classes = new Set([...names.values()].map(classOf));
   if (loaded.cards && [...loaded.cards.keys()].some(siid => !names.has(siid))) classes.add(classOf({}));
   sel.length = 1;
-  for (const c of [...classes].sort((a, b) => a.localeCompare(b, 'sv'))) sel.add(new Option(c, c));
+  const sorted = [...classes].sort((a, b) => a.localeCompare(b, 'sv'));
+  for (const c of sorted) sel.add(new Option(c, c));
   sel.value = classes.has(current) ? current : '';
+  renderClassTimes(sorted);
 }
 
 function resultBlobUrl() {
@@ -1093,6 +1348,8 @@ function init() {
   for (const [id, g] of Object.entries(GAME_TYPES)) sel.add(new Option(g.name, id));
   restoreSettings();
   document.querySelectorAll('[data-setting]').forEach(el => el.addEventListener('change', saveSettings));
+  ['startTime', 'minTime', 'maxTime', 'windowFactor'].forEach(id =>
+    document.getElementById(id).addEventListener('input', updateClassTimePlaceholders));
 
   bindFile('fileConfig', 'statusConfig', rows => {
     const r = parseSIConfig(rows);
