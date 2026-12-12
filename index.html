@@ -105,7 +105,7 @@
       </label>
       <label>Adress till resultatlistan
         <small>Visas som QR-kod på resultatsidan. Lämna tomt för ingen QR-kod</small>
-        <input type="url" id="resultUrl" data-setting value="https://muffoso.github.io/Luciaracet/">
+        <input type="url" id="resultUrl" data-setting value="https://muffoso.github.io/Luciaracet/docs/">
       </label>
       <label>Starttid
         <small>Klockslag, t.ex. 10:00:00. Standard för alla klasser</small>
@@ -970,6 +970,8 @@ function restoreSettings() {
   let s = null;
   try { s = JSON.parse(localStorage.getItem(SETTINGS_KEY)); } catch (e) { /* lagring ej tillgänglig */ }
   if (!s) return;
+  // Den tidigare standardadressen ledde till uträkningssidan, inte till resultatlistan i docs/.
+  if (s.resultUrl === 'https://muffoso.github.io/Luciaracet/') delete s.resultUrl;
   for (const [id, v] of Object.entries(s)) {
     const el = document.getElementById(id);
     if (!el) continue;

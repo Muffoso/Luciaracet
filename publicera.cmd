@@ -37,6 +37,6 @@ echo.
 echo Publicerat! Det kan ta en minut innan sidan är uppdaterad.
 
 :url
-for /f "usebackq tokens=*" %%u in (`powershell -NoProfile -Command "$r = git remote get-url origin; if ($r -match 'github\.com[:/]([^/]+)/(.+?)(\.git)?$') { 'https://' + $Matches[1].ToLower() + '.github.io/' + $Matches[2] + '/' }"`) do set URL=%%u
+for /f "usebackq tokens=*" %%u in (`powershell -NoProfile -Command "$r = git remote get-url origin; if ($r -match 'github\.com[:/]([^/]+)/(.+?)(\.git)?$') { 'https://' + $Matches[1].ToLower() + '.github.io/' + $Matches[2] + '/docs/' }"`) do set URL=%%u
 if defined URL echo Resultatlistan: %URL%
 pause
